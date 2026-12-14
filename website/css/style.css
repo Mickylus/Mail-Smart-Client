@@ -184,6 +184,8 @@ details p { color: var(--muted); margin: 12px 0 0; }
 .download h2 { font-size: clamp(34px, 5vw, 56px); margin-bottom: 16px; }
 .os { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
 .os a { min-width: 150px; justify-content: center; }
+.soon-os { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.soon-os span { font-weight: 600; }
 a.inline { color: var(--accent); text-decoration: none; }
 
 footer { border-top: 1px solid var(--divider); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
