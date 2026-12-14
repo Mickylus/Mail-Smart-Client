@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mickylus.github.io/Mail-Smart-Client/sitemap.xml
