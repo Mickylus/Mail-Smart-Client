@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+
+import '../data/account_store.dart';
+import '../data/sender_logos.dart';
+import '../theme/app_theme.dart';
+import '../theme/palette.dart';
+import 'common.dart';
+
+Future<void> showSettingsDialog(
+  BuildContext context, {
+  required AccountStore accounts,
+  required VoidCallback onAddAccount,
+}) {
+  return showDialog(
+    context: context,
+    builder: (_) => Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+        child: _SettingsView(accounts: accounts, onAddAccount: onAddAccount),
+      ),
+    ),
+  );
+}
+
+class _SettingsView extends StatelessWidget {
+  const _SettingsView({required this.accounts, required this.onAddAccount});
+
+  final AccountStore accounts;
+  final VoidCallback onAddAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListenableBuilder(
+      listenable: Listenable.merge([ThemeController.instance, SenderLogos.instance, accounts]),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: c.sidebar,
+            padding: const EdgeInsets.fromLTRB(24, 12, 8, 12),
+            child: Row(
+              children: [
+                Icon(Icons.settings_outlined, color: c.accent),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Impostazioni', style: headingFont(fontSize: 18, color: c.sidebarText)),
+                ),
+                IconButton(
+                  tooltip: 'Chiudi',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(Icons.close_rounded, color: c.sidebarText),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Title('Aspetto'),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      for (final (mode, label) in const [
+                        (ThemeMode.system, 'Sistema'),
+                        (ThemeMode.light, 'Chiaro'),
+                        (ThemeMode.dark, 'Scuro'),
+                      ]) ...[
+                        Expanded(
+                          child: _ThemeOption(
+                            mode: mode,
+                            label: label,
+                            selected: ThemeController.instance.mode == mode,
+                          ),
+                        ),
+                        if (mode != ThemeMode.dark) const SizedBox(width: 10),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: SenderLogos.instance.enabled,
+                    onChanged: SenderLogos.instance.setEnabled,
+                    title: Text('Loghi dei mittenti', style: TextStyle(color: c.text)),
+                    subtitle: Text(
+                      'Come in Gmail: logo ufficiale (BIMI) o icona del sito. '
+                      'Il dominio del mittente viene inviato ai servizi di Google.',
+                      style: TextStyle(color: c.textMuted, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _Title('Account'),
+                  const SizedBox(height: 8),
+                  for (final a in accounts.accounts)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Avatar(name: a.displayName, size: 36),
+                      title: Text(a.displayName, style: TextStyle(color: c.text)),
+                      subtitle: Text(
+                        '${a.email} · ${a.imapHost}',
+                        style: TextStyle(color: c.textMuted, fontSize: 12),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Rimuovi account',
+                        icon: const Icon(Icons.logout_rounded),
+                        onPressed: () => _confirmRemove(context, a),
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onAddAccount();
+                      },
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Aggiungi account'),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      _Title('Intelligenza artificiale locale', muted: true),
+                      const SizedBox(width: 8),
+                      const ComingSoonBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Un modello Llama che gira sul tuo dispositivo: le email non lasciano mai il computer.',
+                    style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.4),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final label in const [
+                    'Rileva eventi e scadenze nelle email',
+                    'Analizza i PDF allegati',
+                    'Collega Google Calendar',
+                  ])
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: false,
+                      onChanged: null,
+                      title: Text(label, style: TextStyle(color: c.textMuted.withValues(alpha: 0.7))),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmRemove(BuildContext context, AccountConfig a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Rimuovere ${a.email}?'),
+        content: const Text(
+          'L\'account viene scollegato da Mail Smart e la password cancellata '
+          'da questo dispositivo. Le email restano sul server.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Rimuovi')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await accounts.remove(a);
+      if (context.mounted && !accounts.hasAccounts) Navigator.of(context).pop();
+    }
+  }
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.text, {this.muted = false});
+  final String text;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Text(
+      text,
+      style: headingFont(fontSize: 16, fontWeight: FontWeight.w600, color: muted ? c.textMuted : c.text),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({required this.mode, required this.label, required this.selected});
+
+  final ThemeMode mode;
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget preview(MailColors p) => Row(
+      children: [
+        Container(width: 14, color: p.sidebar),
+        Expanded(child: Container(color: p.background)),
+        Expanded(
+          child: Container(
+            color: p.surface,
+            alignment: Alignment.center,
+            child: Container(width: 14, height: 6, color: p.accent),
+          ),
+        ),
+      ],
+    );
+
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => ThemeController.instance.setMode(mode),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 44,
+                  child: switch (mode) {
+                    ThemeMode.light => preview(MailColors.light),
+                    ThemeMode.dark => preview(MailColors.dark),
+                    ThemeMode.system => Row(
+                      children: [
+                        Expanded(child: preview(MailColors.light)),
+                        Expanded(child: preview(MailColors.dark)),
+                      ],
+                    ),
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: c.text,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
