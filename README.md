@@ -99,3 +99,7 @@ flutter test
 ```
 
 The tests cover account storage, the sign-in screen in both languages, the dark theme, suggestion ranking and brand-domain detection.
+
+## License
+
+Released under the [MIT License](LICENSE).
