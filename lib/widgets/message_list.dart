@@ -96,7 +96,10 @@ class _MessageListPaneState extends State<MessageListPane> {
                             padding: const EdgeInsets.only(right: 4),
                             child: Text(
                               context.l10n.unreadCount(s.unreadLoaded),
-                              style: TextStyle(fontSize: 13, color: c.textMuted),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textMuted,
+                              ),
                             ),
                           ),
                         IconButton(
@@ -146,7 +149,10 @@ class _MessageListPaneState extends State<MessageListPane> {
                           ),
                         Tooltip(
                           message: context.l10n.aiComingSoonTooltip,
-                          child: _FilterChip(label: context.l10n.filterWithEvents, disabled: true),
+                          child: _FilterChip(
+                            label: context.l10n.filterWithEvents,
+                            disabled: true,
+                          ),
                         ),
                       ],
                     ),
@@ -169,7 +175,9 @@ class _MessageListPaneState extends State<MessageListPane> {
         onRetry: s.retry,
       );
     }
-    if (s.loadingMessages || s.searching || s.status == ConnectionStatus.connecting && s.messages.isEmpty) {
+    if (s.loadingMessages ||
+        s.searching ||
+        s.status == ConnectionStatus.connecting && s.messages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     final list = s.messages;
@@ -215,7 +223,9 @@ class _MessageListPaneState extends State<MessageListPane> {
           final sel = widget.selected;
           final isSelected =
               sel != null &&
-              (m.uid != null ? m.uid == sel.uid : m.sequenceId == sel.sequenceId);
+              (m.uid != null
+                  ? m.uid == sel.uid
+                  : m.sequenceId == sel.sequenceId);
           return MessageTile(
             message: m,
             selected: isSelected,
@@ -361,7 +371,10 @@ class MessageTile extends StatelessWidget {
                           if (date != null)
                             Text(
                               formatEmailDate(date),
-                              style: TextStyle(fontSize: 12, color: c.textMuted),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: c.textMuted,
+                              ),
                             ),
                         ],
                       ),

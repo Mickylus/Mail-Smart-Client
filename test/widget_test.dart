@@ -109,6 +109,32 @@ void main() {
     }
   }
 
+  testWidgets('Stile Primer: chiaro e scuro, salvato nelle preferenze', (
+    tester,
+  ) async {
+    final store = AccountStore();
+    await store.load();
+    await ThemeController.instance.setStyle(AppStyle.primer);
+    await ThemeController.instance.setMode(ThemeMode.light);
+    addTearDown(() async {
+      await ThemeController.instance.setStyle(AppStyle.classic);
+      await ThemeController.instance.setMode(ThemeMode.system);
+    });
+
+    await tester.pumpWidget(MailSmartApp(accounts: store));
+    await tester.pumpAndSettle();
+    var scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, MailColors.primerLight.background);
+
+    await ThemeController.instance.setMode(ThemeMode.dark);
+    await tester.pumpAndSettle();
+    scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, MailColors.primerDark.background);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('theme_style'), 'primer');
+  });
+
   testWidgets('Tema scuro: usa la palette Graphite', (tester) async {
     final store = AccountStore();
     await store.load();

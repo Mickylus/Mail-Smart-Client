@@ -2,7 +2,12 @@ import '../l10n/l10n.dart';
 
 /// Nomi di mesi e giorni nelle due lingue dell'app.
 class _Names {
-  const _Names(this.monthsShort, this.monthsLong, this.weekdaysShort, this.weekdaysLong);
+  const _Names(
+    this.monthsShort,
+    this.monthsLong,
+    this.weekdaysShort,
+    this.weekdaysLong,
+  );
   final List<String> monthsShort;
   final List<String> monthsLong;
   final List<String> weekdaysShort;
@@ -10,19 +15,85 @@ class _Names {
 }
 
 const _it = _Names(
-  ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
-  ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto',
-    'settembre', 'ottobre', 'novembre', 'dicembre'],
+  [
+    'gen',
+    'feb',
+    'mar',
+    'apr',
+    'mag',
+    'giu',
+    'lug',
+    'ago',
+    'set',
+    'ott',
+    'nov',
+    'dic',
+  ],
+  [
+    'gennaio',
+    'febbraio',
+    'marzo',
+    'aprile',
+    'maggio',
+    'giugno',
+    'luglio',
+    'agosto',
+    'settembre',
+    'ottobre',
+    'novembre',
+    'dicembre',
+  ],
   ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'],
-  ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
+  [
+    'lunedì',
+    'martedì',
+    'mercoledì',
+    'giovedì',
+    'venerdì',
+    'sabato',
+    'domenica',
+  ],
 );
 
 const _en = _Names(
-  ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-    'September', 'October', 'November', 'December'],
+  [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ],
+  [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
   ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ],
 );
 
 bool get _isIt => LocaleController.instance.resolved.languageCode == 'it';
@@ -37,9 +108,11 @@ String formatTime(DateTime d) => '${_two(d.hour)}:${_two(d.minute)}';
 String formatEmailDate(DateTime d) {
   final local = d.toLocal();
   final now = DateTime.now();
-  final diff = DateTime(now.year, now.month, now.day)
-      .difference(DateTime(local.year, local.month, local.day))
-      .inDays;
+  final diff = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(local.year, local.month, local.day)).inDays;
   if (diff == 0) return formatTime(local);
   if (diff == 1) return tr.yesterday;
   final month = _n.monthsShort[local.month - 1];

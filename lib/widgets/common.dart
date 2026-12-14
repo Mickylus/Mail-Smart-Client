@@ -146,11 +146,7 @@ class ComingSoonBadge extends StatelessWidget {
       ),
       child: Text(
         'Coming soon',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }
@@ -207,7 +203,11 @@ class AiComingSoonCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: TextStyle(fontSize: 13, color: c.textMuted, height: 1.4),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: c.textMuted,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -245,7 +245,10 @@ class ErrorPanel extends StatelessWidget {
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 16),
-                FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: Text(context.l10n.retry),
+                ),
               ],
             ],
           ),

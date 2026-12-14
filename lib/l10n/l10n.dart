@@ -74,4 +74,5 @@ extension L10nContext on BuildContext {
 }
 
 /// Testi tradotti fuori dai widget (servizi, formattazione date).
-AppLocalizations get tr => lookupAppLocalizations(LocaleController.instance.resolved);
+AppLocalizations get tr =>
+    lookupAppLocalizations(LocaleController.instance.resolved);

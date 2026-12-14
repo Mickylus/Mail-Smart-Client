@@ -40,12 +40,39 @@ class SenderLogos extends ChangeNotifier {
 
   /// Provider di posta personale: il loro logo non dice chi è il mittente.
   static const _personalDomains = {
-    'gmail.com', 'googlemail.com', 'outlook.com', 'outlook.it', 'hotmail.com',
-    'hotmail.it', 'live.com', 'live.it', 'msn.com', 'yahoo.com', 'yahoo.it',
-    'ymail.com', 'icloud.com', 'me.com', 'mac.com', 'libero.it', 'virgilio.it',
-    'alice.it', 'tin.it', 'tim.it', 'tiscali.it', 'email.it', 'inwind.it',
-    'fastwebnet.it', 'aol.com', 'proton.me', 'protonmail.com', 'gmx.com',
-    'gmx.it', 'gmx.de', 'pec.it', 'legalmail.it', 'aruba.it',
+    'gmail.com',
+    'googlemail.com',
+    'outlook.com',
+    'outlook.it',
+    'hotmail.com',
+    'hotmail.it',
+    'live.com',
+    'live.it',
+    'msn.com',
+    'yahoo.com',
+    'yahoo.it',
+    'ymail.com',
+    'icloud.com',
+    'me.com',
+    'mac.com',
+    'libero.it',
+    'virgilio.it',
+    'alice.it',
+    'tin.it',
+    'tim.it',
+    'tiscali.it',
+    'email.it',
+    'inwind.it',
+    'fastwebnet.it',
+    'aol.com',
+    'proton.me',
+    'protonmail.com',
+    'gmx.com',
+    'gmx.it',
+    'gmx.de',
+    'pec.it',
+    'legalmail.it',
+    'aruba.it',
   };
 
   Future<void> load() async {
@@ -75,7 +102,8 @@ class SenderLogos extends ChangeNotifier {
     final labels = host.split('.').where((l) => l.isNotEmpty).toList();
     if (labels.length < 2) return null;
     final secondLevel = {'co', 'com', 'org', 'net', 'gov', 'ac', 'edu', 'gob'};
-    final take = labels.length >= 3 &&
+    final take =
+        labels.length >= 3 &&
             labels.last.length == 2 &&
             secondLevel.contains(labels[labels.length - 2])
         ? 3
@@ -118,17 +146,25 @@ class SenderLogos extends ChangeNotifier {
 
   Future<SenderLogo?> _bimi(String domain) async {
     final dns = await _get(
-      Uri.https('dns.google', '/resolve', {'name': 'default._bimi.$domain', 'type': 'TXT'}),
+      Uri.https('dns.google', '/resolve', {
+        'name': 'default._bimi.$domain',
+        'type': 'TXT',
+      }),
     );
     if (dns == null) return null;
     final json = jsonDecode(utf8.decode(dns)) as Map<String, dynamic>;
     for (final answer in (json['Answer'] as List? ?? const [])) {
-      final data = (answer as Map)['data']?.toString().replaceAll('"', '') ?? '';
+      final data =
+          (answer as Map)['data']?.toString().replaceAll('"', '') ?? '';
       if (!data.toLowerCase().contains('v=bimi1')) continue;
-      final match = RegExp(r'l=(https://[^;\s]+)', caseSensitive: false).firstMatch(data);
+      final match = RegExp(
+        r'l=(https://[^;\s]+)',
+        caseSensitive: false,
+      ).firstMatch(data);
       if (match == null) continue;
       final svg = await _get(Uri.parse(match.group(1)!.trim()));
-      if (svg != null && utf8.decode(svg, allowMalformed: true).contains('<svg')) {
+      if (svg != null &&
+          utf8.decode(svg, allowMalformed: true).contains('<svg')) {
         return SenderLogo(bytes: svg, isSvg: true);
       }
     }

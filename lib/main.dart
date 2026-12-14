@@ -22,8 +22,10 @@ Future<void> main() async {
 
 /// I temi si costruiscono una volta sola (GoogleFonts e ColorScheme
 /// sono costosi da ricreare a ogni rebuild).
-final _lightTheme = buildAppTheme(Brightness.light);
-final _darkTheme = buildAppTheme(Brightness.dark);
+/// Cache per stile; il secondo stile si costruisce solo se viene scelto.
+final _themes = <(AppStyle, Brightness), ThemeData>{};
+ThemeData _themeFor(AppStyle style, Brightness b) =>
+    _themes[(style, b)] ??= buildAppTheme(b, style: style);
 
 class MailSmartApp extends StatelessWidget {
   const MailSmartApp({super.key, required this.accounts});
@@ -33,16 +35,20 @@ class MailSmartApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([ThemeController.instance, LocaleController.instance]),
+      listenable: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+      ]),
       builder: (context, _) => MaterialApp(
         title: 'Mail Smart',
         debugShowCheckedModeBanner: false,
-        theme: _lightTheme,
-        darkTheme: _darkTheme,
+        theme: _themeFor(ThemeController.instance.style, Brightness.light),
+        darkTheme: _themeFor(ThemeController.instance.style, Brightness.dark),
         themeMode: ThemeController.instance.mode,
         locale: LocaleController.instance.locale,
         supportedLocales: supportedAppLocales,
-        localeListResolutionCallback: (system, _) => LocaleController.resolveSystemLocale(system),
+        localeListResolutionCallback: (system, _) =>
+            LocaleController.resolveSystemLocale(system),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

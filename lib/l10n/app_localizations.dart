@@ -869,6 +869,36 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// No description provided for @styleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get styleLabel;
+
+  /// No description provided for @styleClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get styleClassic;
+
+  /// No description provided for @styleClassicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Taupe & Graphite'**
+  String get styleClassicHint;
+
+  /// No description provided for @stylePrimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Primer'**
+  String get stylePrimer;
+
+  /// No description provided for @stylePrimerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue & green, Mona Sans'**
+  String get stylePrimerHint;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -988,6 +1018,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server isn\'t responding (timeout). Try again shortly.'**
   String get errTimeout;
+
+  /// No description provided for @mailboxImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get mailboxImportant;
+
+  /// No description provided for @sectionCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get sectionCategories;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get newCategory;
+
+  /// No description provided for @newCategoryEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'New category…'**
+  String get newCategoryEllipsis;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryName;
+
+  /// No description provided for @categoryNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the category.'**
+  String get categoryNameEmpty;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @renameCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get renameCategory;
+
+  /// No description provided for @deleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder and the messages inside it will be deleted from the server. This can\'t be undone.'**
+  String get deleteCategoryBody;
+
+  /// No description provided for @moveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get moveTo;
+
+  /// No description provided for @categoryCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Category \"{name}\" created'**
+  String categoryCreated(String name);
+
+  /// No description provided for @categoryRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to \"{name}\"'**
+  String categoryRenamed(String name);
+
+  /// No description provided for @categoryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Category \"{name}\" deleted'**
+  String categoryDeleted(String name);
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String deleteCategoryTitle(String name);
+
+  /// No description provided for @movedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {name}'**
+  String movedTo(String name);
 }
 
 class _AppLocalizationsDelegate

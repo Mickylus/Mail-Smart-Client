@@ -5,6 +5,7 @@ import '../data/account_store.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/palette.dart';
+import 'categories.dart';
 import 'common.dart';
 import 'logo.dart';
 
@@ -15,8 +16,10 @@ IconData mailboxIcon(Mailbox b) {
   if (b.isTrash) return Icons.delete_outline_rounded;
   if (b.isJunk) return Icons.report_gmailerrorred_rounded;
   if (b.isArchive) return Icons.archive_outlined;
+  if (isImportantMailbox(b)) return Icons.label_important_outline_rounded;
   if (b.hasFlag(MailboxFlag.flagged)) return Icons.star_outline_rounded;
   if (b.hasFlag(MailboxFlag.all)) return Icons.all_inbox_rounded;
+  if (!isSystemMailbox(b)) return Icons.label_outline_rounded;
   return Icons.folder_outlined;
 }
 
@@ -43,6 +46,20 @@ class Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    Widget mailboxItem(Mailbox box, {Widget? menu}) {
+      final selected = box.path == service.currentMailbox?.path;
+      return _NavItem(
+        icon: mailboxIcon(box),
+        label: mailboxLabel(box),
+        selected: selected,
+        trailing: selected && service.unreadLoaded > 0
+            ? '${service.unreadLoaded}'
+            : null,
+        menu: menu,
+        onTap: () => onMailboxSelected(box),
+      );
+    }
+
     return Container(
       width: 260,
       color: c.sidebar,
@@ -62,7 +79,10 @@ class Sidebar extends StatelessWidget {
                   onPressed: service.isConnected ? onCompose : null,
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   icon: const Icon(Icons.edit_outlined, size: 20),
-                  label: Text(context.l10n.compose, style: const TextStyle(fontSize: 15)),
+                  label: Text(
+                    context.l10n.compose,
+                    style: const TextStyle(fontSize: 15),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -79,18 +99,34 @@ class Sidebar extends StatelessWidget {
                           style: TextStyle(color: c.sidebarMuted, fontSize: 13),
                         ),
                       ),
-                    for (final box in service.mailboxes)
-                      _NavItem(
-                        icon: mailboxIcon(box),
-                        label: mailboxLabel(box),
-                        selected: box.path == service.currentMailbox?.path,
-                        trailing:
-                            box.path == service.currentMailbox?.path &&
-                                service.unreadLoaded > 0
-                            ? '${service.unreadLoaded}'
-                            : null,
-                        onTap: () => onMailboxSelected(box),
+                    for (final box in service.systemMailboxes) mailboxItem(box),
+                    if (service.isConnected) ...[
+                      const SizedBox(height: 18),
+                      _SectionLabel(
+                        context.l10n.sectionCategories,
+                        action: IconButton(
+                          tooltip: context.l10n.newCategory,
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          color: c.sidebarMuted,
+                          onPressed: () => createCategory(context, service),
+                          icon: const Icon(Icons.add_rounded),
+                        ),
                       ),
+                      for (final box in service.categories)
+                        mailboxItem(
+                          box,
+                          menu: _CategoryMenu(
+                            onRename: () =>
+                                renameCategory(context, service, box),
+                            onDelete: () =>
+                                deleteCategory(context, service, box),
+                            color: box.path == service.currentMailbox?.path
+                                ? c.onAccent
+                                : c.sidebarMuted,
+                          ),
+                        ),
+                    ],
                     const SizedBox(height: 18),
                     _SectionLabel(context.l10n.sectionSmart),
                     _NavItem(
@@ -138,12 +174,13 @@ class Sidebar extends StatelessWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+  const _SectionLabel(this.text, {this.action});
   final String text;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final label = Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Text(
         text.toUpperCase(),
@@ -153,6 +190,72 @@ class _SectionLabel extends StatelessWidget {
           fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
         ),
+      ),
+    );
+    if (action == null) return label;
+    return Row(
+      children: [
+        Expanded(child: label),
+        Padding(
+          padding: const EdgeInsets.only(right: 4, bottom: 4),
+          child: action,
+        ),
+      ],
+    );
+  }
+}
+
+/// Menu "⋮" di una categoria: Rinomina, Elimina.
+class _CategoryMenu extends StatelessWidget {
+  const _CategoryMenu({
+    required this.onRename,
+    required this.onDelete,
+    required this.color,
+  });
+
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: 24,
+      child: PopupMenuButton<int>(
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        icon: Icon(Icons.more_vert_rounded, color: color),
+        onSelected: (v) => v == 0 ? onRename() : onDelete(),
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 0,
+            child: Row(
+              children: [
+                const Icon(Icons.drive_file_rename_outline, size: 18),
+                const SizedBox(width: 12),
+                Text(context.l10n.rename),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 1,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: context.colors.danger,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  context.l10n.delete,
+                  style: TextStyle(color: context.colors.danger),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -167,7 +270,11 @@ class _NavItem extends StatelessWidget {
     this.onTap,
     this.comingSoon = false,
     this.dense = false,
+    this.menu,
   });
+
+  /// Azioni extra a destra (es. menu della categoria).
+  final Widget? menu;
 
   final IconData icon;
   final String label;
@@ -192,7 +299,10 @@ class _NavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: comingSoon ? null : onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 8 : 11),
+          padding: EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: dense ? 8 : 11,
+          ),
           child: Row(
             children: [
               Icon(icon, size: 19, color: fg),
@@ -210,6 +320,7 @@ class _NavItem extends StatelessWidget {
                 ),
               ),
               if (comingSoon) const ComingSoonBadge(onDark: true),
+              ?menu,
               if (trailing != null)
                 Text(
                   trailing!,
@@ -224,7 +335,10 @@ class _NavItem extends StatelessWidget {
         ),
       ),
     );
-    final padded = Padding(padding: const EdgeInsets.only(bottom: 2), child: item);
+    final padded = Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: item,
+    );
     return comingSoon
         ? Tooltip(message: context.l10n.aiComingSoonTooltip, child: padded)
         : padded;
@@ -257,7 +371,9 @@ class _AccountItem extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: active ? c.accent : c.sidebarMuted.withValues(alpha: 0.5),
+                color: active
+                    ? c.accent
+                    : c.sidebarMuted.withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(width: 12),
@@ -289,8 +405,11 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (label, dot) = switch (service.status) {
-      ConnectionStatus.connected => (context.l10n.statusConnected, c.accent),
-      ConnectionStatus.connecting => (context.l10n.statusConnecting, c.sidebarMuted),
+      ConnectionStatus.connected => (context.l10n.statusConnected, c.action),
+      ConnectionStatus.connecting => (
+        context.l10n.statusConnecting,
+        c.sidebarMuted,
+      ),
       ConnectionStatus.error => (context.l10n.statusOffline, c.danger),
       ConnectionStatus.idle => (context.l10n.statusOffline, c.sidebarMuted),
     };

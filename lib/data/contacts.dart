@@ -27,7 +27,8 @@ class Contact {
   int sent;
   DateTime lastSeen;
 
-  String get label => (name == null || name!.isEmpty) ? email : '$name <$email>';
+  String get label =>
+      (name == null || name!.isEmpty) ? email : '$name <$email>';
 
   double get score {
     final days = DateTime.now().difference(lastSeen).inDays.clamp(0, 3650);
@@ -95,7 +96,11 @@ class ContactStore {
   );
 
   /// Registra degli indirizzi. [sent] = sono destinatari di una mia email.
-  void record(Iterable<MailAddress>? addresses, {required bool sent, DateTime? date}) {
+  void record(
+    Iterable<MailAddress>? addresses, {
+    required bool sent,
+    DateTime? date,
+  }) {
     if (addresses == null) return;
     final me = account.email.toLowerCase();
     for (final a in addresses) {
@@ -126,7 +131,11 @@ class ContactStore {
   }
 
   /// Contatti che corrispondono a [query] (email o nome), i più usati prima.
-  List<Contact> suggest(String query, {int limit = 6, Set<String> exclude = const {}}) {
+  List<Contact> suggest(
+    String query, {
+    int limit = 6,
+    Set<String> exclude = const {},
+  }) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return const [];
     final matches = <(int, Contact)>[];
@@ -162,7 +171,8 @@ class ContactStore {
       final prefs = await SharedPreferences.getInstance();
       final last = prefs.getInt(_harvestKey);
       if (last != null &&
-          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(last)) < _harvestEvery &&
+          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(last)) <
+              _harvestEvery &&
           _byEmail.isNotEmpty) {
         return;
       }
@@ -211,7 +221,10 @@ class ContactStore {
     }
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(list.map((c) => c.toJson()).toList()));
+      await prefs.setString(
+        _key,
+        jsonEncode(list.map((c) => c.toJson()).toList()),
+      );
     } catch (e) {
       debugPrint('Rubrica non salvata: $e');
     }

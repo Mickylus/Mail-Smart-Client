@@ -14,6 +14,7 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
+import 'categories.dart';
 import 'common.dart';
 
 /// Testo semplice di un messaggio (per citazioni nelle risposte).
@@ -23,8 +24,14 @@ String plainTextOf(MimeMessage m) {
   final html = m.decodeTextHtmlPart();
   if (html == null) return '';
   return html
-      .replaceAll(RegExp(r'<(style|script)[^>]*>[\s\S]*?</\1>', caseSensitive: false), '')
-      .replaceAll(RegExp(r'<br\s*/?>|</p>|</div>|</tr>|</h\d>', caseSensitive: false), '\n')
+      .replaceAll(
+        RegExp(r'<(style|script)[^>]*>[\s\S]*?</\1>', caseSensitive: false),
+        '',
+      )
+      .replaceAll(
+        RegExp(r'<br\s*/?>|</p>|</div>|</tr>|</h\d>', caseSensitive: false),
+        '\n',
+      )
       .replaceAll(RegExp(r'<[^>]+>'), '')
       .replaceAll('&nbsp;', ' ')
       .replaceAll('&amp;', '&')
@@ -66,11 +73,12 @@ List<ContentInfo> attachmentsOf(MimeMessage message) {
   return result;
 }
 
-String addressesLabel(List<MailAddress>? list) =>
-    (list ?? []).map((a) {
+String addressesLabel(List<MailAddress>? list) => (list ?? [])
+    .map((a) {
       final n = a.personalName?.trim();
       return (n == null || n.isEmpty) ? a.email : '$n <${a.email}>';
-    }).join(', ');
+    })
+    .join(', ');
 
 /// Pannello di lettura di un messaggio.
 class MessageView extends StatefulWidget {
@@ -116,7 +124,11 @@ class _MessageViewState extends State<MessageView> {
     _full = widget.service.fetchContents(widget.message);
   }
 
-  Future<void> _run(Future<void> Function() action, {String? done, bool closes = false}) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? done,
+    bool closes = false,
+  }) async {
     try {
       await action();
       if (!mounted) return;
@@ -148,7 +160,8 @@ class _MessageViewState extends State<MessageView> {
                   flagged: m.isFlagged,
                   hasArchive: s.hasArchive,
                   onReply: () => widget.onCompose(ComposeMode.reply, full!),
-                  onReplyAll: () => widget.onCompose(ComposeMode.replyAll, full!),
+                  onReplyAll: () =>
+                      widget.onCompose(ComposeMode.replyAll, full!),
                   onForward: () => widget.onCompose(ComposeMode.forward, full!),
                   onUnread: () => _run(
                     () => s.setSeen(m, false),
@@ -156,13 +169,28 @@ class _MessageViewState extends State<MessageView> {
                     closes: true,
                   ),
                   onFlag: () => _run(() => s.setFlagged(m, !m.isFlagged)),
-                  onArchive: () => _run(() => s.archive(m), done: context.l10n.archived, closes: true),
-                  onDelete: () => _run(() => s.delete(m), done: context.l10n.deleted, closes: true),
+                  onArchive: () => _run(
+                    () => s.archive(m),
+                    done: context.l10n.archived,
+                    closes: true,
+                  ),
+                  onDelete: () => _run(
+                    () => s.delete(m),
+                    done: context.l10n.deleted,
+                    closes: true,
+                  ),
+                  moveTo: MoveToButton(
+                    service: s,
+                    message: m,
+                    onMoved: widget.onClosed,
+                  ),
                 ),
               Expanded(
                 child: snap.hasError
                     ? ErrorPanel(
-                        message: context.l10n.messageDownloadFailed('${snap.error}'),
+                        message: context.l10n.messageDownloadFailed(
+                          '${snap.error}',
+                        ),
                         onRetry: () => setState(_load),
                       )
                     : SingleChildScrollView(
@@ -177,7 +205,10 @@ class _MessageViewState extends State<MessageView> {
                               service: s,
                               onReply: full == null
                                   ? null
-                                  : () => widget.onCompose(ComposeMode.reply, full),
+                                  : () => widget.onCompose(
+                                      ComposeMode.reply,
+                                      full,
+                                    ),
                             ),
                           ),
                         ),
@@ -203,8 +234,10 @@ class _Toolbar extends StatelessWidget {
     required this.onFlag,
     required this.onArchive,
     required this.onDelete,
+    required this.moveTo,
   });
 
+  final Widget moveTo;
   final bool enabled;
   final bool flagged;
   final bool hasArchive;
@@ -221,7 +254,9 @@ class _Toolbar extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.divider)),
+      ),
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -262,6 +297,7 @@ class _Toolbar extends StatelessWidget {
               onPressed: onArchive,
               icon: const Icon(Icons.archive_outlined),
             ),
+          moveTo,
           IconButton(
             tooltip: context.l10n.delete,
             onPressed: onDelete,
@@ -316,17 +352,26 @@ class _Content extends StatelessWidget {
                 children: [
                   Text(
                     sender,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: c.text,
+                    ),
                   ),
                   if (fromEmail.isNotEmpty && fromEmail != sender)
                     SelectableText(fromEmail, style: muted),
-                  if (to.isNotEmpty) SelectableText(context.l10n.toLine(to), style: muted),
-                  if (cc.isNotEmpty) SelectableText(context.l10n.ccLine(cc), style: muted),
+                  if (to.isNotEmpty)
+                    SelectableText(context.l10n.toLine(to), style: muted),
+                  if (cc.isNotEmpty)
+                    SelectableText(context.l10n.ccLine(cc), style: muted),
                 ],
               ),
             ),
             if (date != null)
-              Text('${formatDayShort(date)}, ${formatTime(date)}', style: muted),
+              Text(
+                '${formatDayShort(date)}, ${formatTime(date)}',
+                style: muted,
+              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -466,7 +511,9 @@ class _AttachmentChipState extends State<_AttachmentChip> {
     final n = widget.info.fileName?.trim();
     if (n != null && n.isNotEmpty) return n;
     final sub = widget.info.mediaType?.text.split('/').last ?? 'bin';
-    return _isImage ? '${tr.imageFallbackName}.$sub' : '${tr.attachmentFallbackName}.$sub';
+    return _isImage
+        ? '${tr.imageFallbackName}.$sub'
+        : '${tr.attachmentFallbackName}.$sub';
   }
 
   @override
@@ -476,18 +523,23 @@ class _AttachmentChipState extends State<_AttachmentChip> {
     // Le immagini piccole si scaricano subito per mostrare l'anteprima;
     // quelle grandi solo quando l'utente le apre o le salva.
     final size = widget.info.size;
-    if (_isImage && (size == null || size < _thumbPreloadLimit)) _bytes = _load();
+    if (_isImage && (size == null || size < _thumbPreloadLimit)) {
+      _bytes = _load();
+    }
   }
 
-  Future<Uint8List> _load() =>
-      _bytes ??= widget.service.downloadPart(widget.message, widget.info.fetchId);
+  Future<Uint8List> _load() => _bytes ??= widget.service.downloadPart(
+    widget.message,
+    widget.info.fetchId,
+  );
 
   Future<void> _save() async {
     setState(() => _busy = true);
     try {
       final bytes = await _load();
       String path;
-      if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+      if (!kIsWeb &&
+          (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
         final loc = await getSaveLocation(suggestedName: _name);
         if (loc == null) return; // annullato
         path = loc.path;
@@ -521,8 +573,15 @@ class _AttachmentChipState extends State<_AttachmentChip> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(_name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
+                    child: Text(
+                      _name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: c.text,
+                      ),
+                    ),
                   ),
                   IconButton(
                     tooltip: context.l10n.save,
@@ -549,7 +608,10 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                     if (snap.hasError) {
                       return Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text('${snap.error}', style: TextStyle(color: c.text)),
+                        child: Text(
+                          '${snap.error}',
+                          style: TextStyle(color: c.text),
+                        ),
                       );
                     }
                     if (!snap.hasData) {
@@ -563,8 +625,10 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                       fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(context.l10n.imageUnsupported,
-                            style: TextStyle(color: c.text)),
+                        child: Text(
+                          context.l10n.imageUnsupported,
+                          style: TextStyle(color: c.text),
+                        ),
                       ),
                     );
                   },
@@ -578,15 +642,24 @@ class _AttachmentChipState extends State<_AttachmentChip> {
   }
 
   Widget _thumb(MailColors c) {
-    final ext = _name.contains('.') ? _name.split('.').last.toUpperCase() : 'FILE';
+    final ext = _name.contains('.')
+        ? _name.split('.').last.toUpperCase()
+        : 'FILE';
     final badge = Container(
       width: 40,
       height: 40,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: c.strong, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: c.strong,
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Text(
         ext.length > 4 ? ext.substring(0, 4) : ext,
-        style: TextStyle(color: c.onStrong, fontSize: 10, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: c.onStrong,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
     if (!_isImage || _bytes == null) return badge;
@@ -642,10 +715,17 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                       _name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: c.text,
+                      ),
                     ),
                     Text(
-                      [if (size != null) formatBytes(size), if (_isImage) context.l10n.clickToView].join(' · '),
+                      [
+                        if (size != null) formatBytes(size),
+                        if (_isImage) context.l10n.clickToView,
+                      ].join(' · '),
                       style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
                   ],

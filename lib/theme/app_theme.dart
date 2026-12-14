@@ -3,20 +3,34 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'palette.dart';
 
-/// Font dei titoli e del logo.
+/// Font dei titoli e del logo, secondo lo stile scelto.
 TextStyle headingFont({
   double? fontSize,
   FontWeight fontWeight = FontWeight.w700,
   Color? color,
-}) => GoogleFonts.spaceGrotesk(
-  fontSize: fontSize,
-  fontWeight: fontWeight,
-  color: color,
-  letterSpacing: -0.2,
-);
+  AppStyle? style,
+}) => switch (style ?? ThemeController.instance.style) {
+  AppStyle.classic => GoogleFonts.spaceGrotesk(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    letterSpacing: -0.2,
+  ),
+  // Primer: titoli 600, meno marcati.
+  AppStyle.primer => GoogleFonts.monaSans(
+    fontSize: fontSize,
+    fontWeight: fontWeight == FontWeight.w700 ? FontWeight.w600 : fontWeight,
+    color: color,
+    letterSpacing: -0.3,
+  ),
+};
 
-ThemeData buildAppTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? MailColors.dark : MailColors.light;
+ThemeData buildAppTheme(
+  Brightness brightness, {
+  AppStyle style = AppStyle.classic,
+}) {
+  final c = MailColors.of(style, brightness);
+  final primer = style == AppStyle.primer;
 
   final scheme = ColorScheme(
     brightness: brightness,
@@ -41,22 +55,27 @@ ThemeData buildAppTheme(Brightness brightness) {
     extensions: [c],
   );
 
-  final text = GoogleFonts.interTextTheme(
-    base.textTheme,
-  ).apply(bodyColor: c.text, displayColor: c.text);
+  final text =
+      (primer
+              ? GoogleFonts.monaSansTextTheme(base.textTheme)
+              : GoogleFonts.interTextTheme(base.textTheme))
+          .apply(bodyColor: c.text, displayColor: c.text);
 
-  final radius = BorderRadius.circular(12);
+  // Primer usa angoli più stretti (6 px) rispetto allo stile classico.
+  final radius = BorderRadius.circular(primer ? 6 : 12);
 
   return base.copyWith(
     textTheme: text.copyWith(
-      headlineSmall: headingFont(fontSize: 24, color: c.text),
-      titleLarge: headingFont(fontSize: 20, color: c.text),
+      headlineSmall: headingFont(fontSize: 24, color: c.text, style: style),
+      titleLarge: headingFont(fontSize: 20, color: c.text, style: style),
     ),
     iconTheme: IconThemeData(color: c.textMuted),
     dividerTheme: DividerThemeData(color: c.divider, thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(primer ? 12 : 20),
+      ),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.surface,
@@ -66,8 +85,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c.accent,
-        foregroundColor: c.onAccent,
+        backgroundColor: c.action,
+        foregroundColor: c.onAction,
         minimumSize: const Size(44, 44),
         shape: RoundedRectangleBorder(borderRadius: radius),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -101,7 +120,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide(color: c.text, width: 1.5),
+        borderSide: BorderSide(color: primer ? c.accent : c.text, width: 1.5),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),

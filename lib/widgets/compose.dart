@@ -37,10 +37,15 @@ Future<bool> openCompose(
     );
   } else {
     sent = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => Scaffold(body: SafeArea(child: view))),
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => Scaffold(body: SafeArea(child: view)),
+      ),
     );
   }
-  if (sent == true && context.mounted) showInfo(context, context.l10n.messageSent);
+  if (sent == true && context.mounted) {
+    showInfo(context, context.l10n.messageSent);
+  }
   return sent == true;
 }
 
@@ -81,7 +86,8 @@ class _ComposeViewState extends State<ComposeView> {
     final o = widget.original;
     if (o == null) return;
     final me = widget.service.account.address;
-    String join(List<MailAddress>? l) => (l ?? []).map((a) => a.email).join(', ');
+    String join(List<MailAddress>? l) =>
+        (l ?? []).map((a) => a.email).join(', ');
 
     switch (widget.mode) {
       case ComposeMode.reply:
@@ -103,7 +109,11 @@ class _ComposeViewState extends State<ComposeView> {
         final quoted = plainTextOf(o).split('\n').map((l) => '> $l').join('\n');
         _body.text = '\n\n$header\n$quoted';
       case ComposeMode.forward:
-        final b = MessageBuilder.prepareForwardMessage(o, from: me, quoteMessage: false);
+        final b = MessageBuilder.prepareForwardMessage(
+          o,
+          from: me,
+          quoteMessage: false,
+        );
         _subject.text = b.subject ?? '';
         final date = o.decodeDate();
         final t = tr;
@@ -150,7 +160,9 @@ class _ComposeViewState extends State<ComposeView> {
     final files = await openFiles();
     for (final f in files) {
       final bytes = await f.readAsBytes();
-      setState(() => _attachments.add(OutgoingAttachment(name: f.name, bytes: bytes)));
+      setState(
+        () => _attachments.add(OutgoingAttachment(name: f.name, bytes: bytes)),
+      );
     }
   }
 
@@ -175,8 +187,14 @@ class _ComposeViewState extends State<ComposeView> {
           builder: (ctx) => AlertDialog(
             title: Text(context.l10n.sendWithoutSubject),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.cancel)),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.send)),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(context.l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(context.l10n.send),
+              ),
             ],
           ),
         );
@@ -193,7 +211,8 @@ class _ComposeViewState extends State<ComposeView> {
   }
 
   Future<void> _close() async {
-    final dirty = _body.text.trim().isNotEmpty && widget.mode == ComposeMode.newMessage ||
+    final dirty =
+        _body.text.trim().isNotEmpty && widget.mode == ComposeMode.newMessage ||
         _attachments.isNotEmpty;
     if (dirty) {
       final discard = await showDialog<bool>(
@@ -202,8 +221,14 @@ class _ComposeViewState extends State<ComposeView> {
           title: Text(context.l10n.discardTitle),
           content: Text(context.l10n.discardBody),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.keepWriting)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.discard)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(context.l10n.keepWriting),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(context.l10n.discard),
+            ),
           ],
         ),
       );
@@ -230,7 +255,10 @@ class _ComposeViewState extends State<ComposeView> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(title, style: headingFont(fontSize: 17, color: c.sidebarText)),
+                  child: Text(
+                    title,
+                    style: headingFont(fontSize: 17, color: c.sidebarText),
+                  ),
                 ),
                 IconButton(
                   tooltip: context.l10n.close,
@@ -245,14 +273,27 @@ class _ComposeViewState extends State<ComposeView> {
             controller: _to,
             contacts: widget.service.contacts,
             hint: context.l10n.recipientHint,
-            autofocus: widget.mode == ComposeMode.newMessage || widget.mode == ComposeMode.forward,
+            autofocus:
+                widget.mode == ComposeMode.newMessage ||
+                widget.mode == ComposeMode.forward,
             trailing: _showCc
                 ? null
-                : TextButton(onPressed: () => setState(() => _showCc = true), child: Text(context.l10n.ccBcc)),
+                : TextButton(
+                    onPressed: () => setState(() => _showCc = true),
+                    child: Text(context.l10n.ccBcc),
+                  ),
           ),
           if (_showCc) ...[
-            _RecipientField(label: context.l10n.ccLabel, controller: _cc, contacts: widget.service.contacts),
-            _RecipientField(label: context.l10n.bccLabel, controller: _bcc, contacts: widget.service.contacts),
+            _RecipientField(
+              label: context.l10n.ccLabel,
+              controller: _cc,
+              contacts: widget.service.contacts,
+            ),
+            _RecipientField(
+              label: context.l10n.bccLabel,
+              controller: _bcc,
+              contacts: widget.service.contacts,
+            ),
           ],
           _Field(label: context.l10n.subjectLabel, controller: _subject),
           Expanded(
@@ -260,7 +301,9 @@ class _ComposeViewState extends State<ComposeView> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
               child: TextField(
                 controller: _body,
-                autofocus: widget.mode == ComposeMode.reply || widget.mode == ComposeMode.replyAll,
+                autofocus:
+                    widget.mode == ComposeMode.reply ||
+                    widget.mode == ComposeMode.replyAll,
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
@@ -288,7 +331,9 @@ class _ComposeViewState extends State<ComposeView> {
                     for (final a in _attachments)
                       InputChip(
                         avatar: const Icon(Icons.attach_file_rounded, size: 16),
-                        label: Text('${a.name} · ${formatBytes(a.bytes.length)}'),
+                        label: Text(
+                          '${a.name} · ${formatBytes(a.bytes.length)}',
+                        ),
                         onDeleted: () => setState(() => _attachments.remove(a)),
                       ),
                   ],
@@ -337,10 +382,15 @@ class _ComposeViewState extends State<ComposeView> {
                       ? SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.onAction,
+                          ),
                         )
                       : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(_sending ? context.l10n.sending : context.l10n.send),
+                  label: Text(
+                    _sending ? context.l10n.sending : context.l10n.send,
+                  ),
                 ),
               ],
             ),
@@ -362,12 +412,17 @@ class _Field extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.divider)),
+      ),
       child: Row(
         children: [
           SizedBox(
             width: 72,
-            child: Text(label, style: TextStyle(color: c.textMuted, fontSize: 14)),
+            child: Text(
+              label,
+              style: TextStyle(color: c.textMuted, fontSize: 14),
+            ),
           ),
           Expanded(
             child: TextField(
@@ -436,7 +491,10 @@ class _RecipientFieldState extends State<_RecipientField> {
   /// Indirizzi già inseriti, da non suggerire di nuovo.
   static Set<String> _already(String text) {
     final emails = RegExp(r'[^\s<>,;]+@[^\s<>,;]+');
-    return emails.allMatches(_prefix(text)).map((m) => m.group(0)!.toLowerCase()).toSet();
+    return emails
+        .allMatches(_prefix(text))
+        .map((m) => m.group(0)!.toLowerCase())
+        .toSet();
   }
 
   @override
@@ -444,12 +502,17 @@ class _RecipientFieldState extends State<_RecipientField> {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.divider)),
+      ),
       child: Row(
         children: [
           SizedBox(
             width: 72,
-            child: Text(widget.label, style: TextStyle(color: c.textMuted, fontSize: 14)),
+            child: Text(
+              widget.label,
+              style: TextStyle(color: c.textMuted, fontSize: 14),
+            ),
           ),
           Expanded(
             child: LayoutBuilder(
@@ -459,25 +522,29 @@ class _RecipientFieldState extends State<_RecipientField> {
                 optionsBuilder: (value) {
                   final token = _token(value.text);
                   if (token.isEmpty) return const Iterable<Contact>.empty();
-                  return widget.contacts.suggest(token, exclude: _already(value.text));
+                  return widget.contacts.suggest(
+                    token,
+                    exclude: _already(value.text),
+                  );
                 },
                 displayStringForOption: (contact) =>
                     '${_prefix(widget.controller.text)}${contact.email}, ',
-                fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  autofocus: widget.autofocus,
-                  keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: c.text, fontSize: 14),
-                  onSubmitted: (_) => onSubmit(),
-                  decoration: InputDecoration(
-                    hintText: widget.hint,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                  ),
-                ),
+                fieldViewBuilder: (context, controller, focusNode, onSubmit) =>
+                    TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      autofocus: widget.autofocus,
+                      keyboardType: TextInputType.emailAddress,
+                      style: TextStyle(color: c.text, fontSize: 14),
+                      onSubmitted: (_) => onSubmit(),
+                      decoration: InputDecoration(
+                        hintText: widget.hint,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
                 optionsViewBuilder: (context, onSelected, options) {
                   final highlighted = AutocompleteHighlightedOption.of(context);
                   final list = options.toList();
@@ -500,41 +567,68 @@ class _RecipientFieldState extends State<_RecipientField> {
                           itemCount: list.length,
                           itemBuilder: (context, i) {
                             final contact = list[i];
-                            final hasName = contact.name != null && contact.name!.isNotEmpty;
+                            final hasName =
+                                contact.name != null &&
+                                contact.name!.isNotEmpty;
                             return Material(
-                              color: i == highlighted ? c.accent.withValues(alpha: 0.22) : Colors.transparent,
+                              color: i == highlighted
+                                  ? c.accent.withValues(alpha: 0.22)
+                                  : Colors.transparent,
                               child: InkWell(
                                 onTap: () => onSelected(contact),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
                                   child: Row(
                                     children: [
-                                      Avatar(name: contact.name ?? contact.email, email: contact.email, size: 32),
+                                      Avatar(
+                                        name: contact.name ?? contact.email,
+                                        email: contact.email,
+                                        size: 32,
+                                      ),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              hasName ? contact.name! : contact.email,
+                                              hasName
+                                                  ? contact.name!
+                                                  : contact.email,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600),
+                                              style: TextStyle(
+                                                color: c.text,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                             if (hasName)
                                               Text(
                                                 contact.email,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(color: c.textMuted, fontSize: 12),
+                                                style: TextStyle(
+                                                  color: c.textMuted,
+                                                  fontSize: 12,
+                                                ),
                                               ),
                                           ],
                                         ),
                                       ),
                                       if (contact.sent > 0)
                                         Tooltip(
-                                          message: context.l10n.wroteToTimes(contact.sent),
-                                          child: Icon(Icons.north_east_rounded, size: 14, color: c.textMuted),
+                                          message: context.l10n.wroteToTimes(
+                                            contact.sent,
+                                          ),
+                                          child: Icon(
+                                            Icons.north_east_rounded,
+                                            size: 14,
+                                            color: c.textMuted,
+                                          ),
                                         ),
                                     ],
                                   ),

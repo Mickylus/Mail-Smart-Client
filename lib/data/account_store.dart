@@ -52,7 +52,9 @@ class AccountConfig {
     outgoingHost: smtpHost,
     outgoingPort: smtpPort,
     outgoingSocketType: smtpSecurity,
-    outgoingClientDomain: email.contains('@') ? email.split('@').last : 'localhost',
+    outgoingClientDomain: email.contains('@')
+        ? email.split('@').last
+        : 'localhost',
   );
 
   AccountConfig copyWith({String? displayName}) => AccountConfig(

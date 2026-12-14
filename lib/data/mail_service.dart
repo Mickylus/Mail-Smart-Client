@@ -397,6 +397,61 @@ class MailService extends ChangeNotifier {
 
   bool get hasArchive => _client?.getMailbox(MailboxFlag.archive) != null;
 
+  // ---------------------------------------------------------------------------
+  // Categorie (cartelle personali; su Gmail sono le etichette)
+
+  /// Cartelle di sistema: Posta in arrivo, Inviati, Cestino, ecc.
+  List<Mailbox> get systemMailboxes =>
+      mailboxes.where(isSystemMailbox).toList();
+
+  /// Cartelle create dall'utente.
+  List<Mailbox> get categories =>
+      mailboxes.where((b) => !isSystemMailbox(b)).toList();
+
+  Future<void> createCategory(String name) => _mailboxOp(() async {
+    await _client!.createMailbox(_cleanName(name));
+  });
+
+  Future<void> renameCategory(Mailbox box, String name) => _mailboxOp(() async {
+    final imap = _client!.lowLevelIncomingMailClient;
+    if (imap is! ImapClient) throw MailError(tr.errNotConnected);
+    // Il nuovo nome resta sotto la stessa cartella madre.
+    final sep = box.pathSeparator;
+    final cut = box.path.lastIndexOf(sep);
+    final parent = cut > 0 ? box.path.substring(0, cut + sep.length) : '';
+    await imap.renameMailbox(box, '$parent${_cleanName(name)}');
+  });
+
+  Future<void> deleteCategory(Mailbox box) => _mailboxOp(() async {
+    await _client!.deleteMailbox(box);
+  });
+
+  /// Esegue un'operazione sulle cartelle con l'IDLE sospeso, poi ricarica
+  /// l'elenco. Se la cartella aperta non esiste più si torna alla Posta in arrivo.
+  Future<void> _mailboxOp(Future<void> Function() op) => _guard(() async {
+    final client = _client;
+    if (client == null) throw MailError(tr.errNotConnected);
+    await client.stopPollingIfNeeded();
+    try {
+      await op();
+      final boxes = await client.listMailboxes();
+      mailboxes = _sortMailboxes(boxes.where((b) => !b.isNotSelectable));
+    } finally {
+      unawaited(client.startPolling());
+    }
+    final current = currentMailbox;
+    if (current != null && !mailboxes.any((b) => b.path == current.path)) {
+      final inbox = mailboxes.where((b) => b.isInbox).firstOrNull;
+      if (inbox != null) unawaited(selectMailbox(inbox));
+    }
+  });
+
+  static String _cleanName(String name) {
+    final n = name.trim();
+    if (n.isEmpty) throw MailError(tr.categoryNameEmpty);
+    return n;
+  }
+
   void _removeLocal(MimeMessage m) {
     _messages.removeWhere((x) => _same(x, m));
     if (m.uid != null) _contents.remove(m.uid);
@@ -539,7 +594,9 @@ class MailService extends ChangeNotifier {
     final list = boxes.toList()
       ..sort((a, b) {
         final r = rank(a).compareTo(rank(b));
-        return r != 0 ? r : a.path.toLowerCase().compareTo(b.path.toLowerCase());
+        return r != 0
+            ? r
+            : a.path.toLowerCase().compareTo(b.path.toLowerCase());
       });
     return list;
   }
@@ -602,6 +659,29 @@ class MailService extends ChangeNotifier {
 }
 
 /// Nome leggibile (in italiano) di una cartella.
+/// Cartella gestita dal server (non rinominabile né eliminabile da qui).
+bool isSystemMailbox(Mailbox b) =>
+    b.isInbox ||
+    b.isSent ||
+    b.isDrafts ||
+    b.isTrash ||
+    b.isJunk ||
+    b.isArchive ||
+    b.hasFlag(MailboxFlag.flagged) ||
+    b.hasFlag(MailboxFlag.all) ||
+    b.path.startsWith('[Gmail]') ||
+    b.path.startsWith('[Google Mail]');
+
+/// enough_mail segna come "flagged" anche la cartella \Important di Gmail:
+/// la riconosciamo dal nome per non mostrare due volte "Speciali".
+final _importantName = RegExp(
+  r'(important|wichtig|belangrijk|ważne|importan)',
+  caseSensitive: false,
+);
+
+bool isImportantMailbox(Mailbox b) =>
+    b.hasFlag(MailboxFlag.flagged) && _importantName.hasMatch(b.name);
+
 String mailboxLabel(Mailbox b) {
   if (b.isInbox) return tr.mailboxInbox;
   if (b.isSent) return tr.mailboxSent;
@@ -609,6 +689,7 @@ String mailboxLabel(Mailbox b) {
   if (b.isTrash) return tr.mailboxTrash;
   if (b.isJunk) return tr.mailboxSpam;
   if (b.isArchive) return tr.mailboxArchive;
+  if (isImportantMailbox(b)) return tr.mailboxImportant;
   if (b.hasFlag(MailboxFlag.flagged)) return tr.mailboxStarred;
   if (b.hasFlag(MailboxFlag.all)) return tr.mailboxAll;
   return b.name;

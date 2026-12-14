@@ -436,6 +436,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get styleLabel => 'Style';
+
+  @override
+  String get styleClassic => 'Classic';
+
+  @override
+  String get styleClassicHint => 'Taupe & Graphite';
+
+  @override
+  String get stylePrimer => 'Primer';
+
+  @override
+  String get stylePrimerHint => 'Blue & green, Mona Sans';
+
+  @override
   String get language => 'Language';
 
   @override
@@ -507,4 +522,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errTimeout =>
       'The server isn\'t responding (timeout). Try again shortly.';
+
+  @override
+  String get mailboxImportant => 'Important';
+
+  @override
+  String get sectionCategories => 'Categories';
+
+  @override
+  String get newCategory => 'New category';
+
+  @override
+  String get newCategoryEllipsis => 'New category…';
+
+  @override
+  String get categoryName => 'Name';
+
+  @override
+  String get categoryNameEmpty => 'Enter a name for the category.';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get renameCategory => 'Rename category';
+
+  @override
+  String get deleteCategoryBody =>
+      'The folder and the messages inside it will be deleted from the server. This can\'t be undone.';
+
+  @override
+  String get moveTo => 'Move to';
+
+  @override
+  String categoryCreated(String name) {
+    return 'Category \"$name\" created';
+  }
+
+  @override
+  String categoryRenamed(String name) {
+    return 'Renamed to \"$name\"';
+  }
+
+  @override
+  String categoryDeleted(String name) {
+    return 'Category \"$name\" deleted';
+  }
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String movedTo(String name) {
+    return 'Moved to $name';
+  }
 }

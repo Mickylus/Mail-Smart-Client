@@ -44,7 +44,16 @@ class _SetupScreenState extends State<SetupScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _password, _login, _imapHost, _imapPort, _smtpHost, _smtpPort]) {
+    for (final c in [
+      _name,
+      _email,
+      _password,
+      _login,
+      _imapHost,
+      _imapPort,
+      _smtpHost,
+      _smtpPort,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -61,7 +70,10 @@ class _SetupScreenState extends State<SetupScreen> {
     if (domain.startsWith('yahoo.')) {
       return context.l10n.setupHintYahoo;
     }
-    if (domain == 'outlook.com' || domain == 'hotmail.com' || domain == 'live.com' || domain.startsWith('outlook.')) {
+    if (domain == 'outlook.com' ||
+        domain == 'hotmail.com' ||
+        domain == 'live.com' ||
+        domain.startsWith('outlook.')) {
       return context.l10n.setupHintOutlook;
     }
     return null;
@@ -95,7 +107,9 @@ class _SetupScreenState extends State<SetupScreen> {
 
       final account = AccountConfig(
         email: email,
-        displayName: _name.text.trim().isEmpty ? email.split('@').first : _name.text.trim(),
+        displayName: _name.text.trim().isEmpty
+            ? email.split('@').first
+            : _name.text.trim(),
         loginName: _login.text.trim().isEmpty ? email : _login.text.trim(),
         imapHost: _imapHost.text.trim(),
         imapPort: int.parse(_imapPort.text.trim()),
@@ -128,7 +142,10 @@ class _SetupScreenState extends State<SetupScreen> {
     return Scaffold(
       backgroundColor: c.background,
       appBar: widget.canCancel
-          ? AppBar(backgroundColor: c.background, title: Text(context.l10n.addAccount))
+          ? AppBar(
+              backgroundColor: c.background,
+              title: Text(context.l10n.addAccount),
+            )
           : null,
       body: SafeArea(
         child: Center(
@@ -142,10 +159,15 @@ class _SetupScreenState extends State<SetupScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!widget.canCancel) ...[
-                      Center(child: MailSmartWordmark(color: c.text, logoSize: 44)),
+                      Center(
+                        child: MailSmartWordmark(color: c.text, logoSize: 44),
+                      ),
                       const SizedBox(height: 32),
                     ],
-                    Text(context.l10n.setupTitle, style: headingFont(fontSize: 26, color: c.text)),
+                    Text(
+                      context.l10n.setupTitle,
+                      style: headingFont(fontSize: 26, color: c.text),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       context.l10n.setupSubtitle,
@@ -167,8 +189,12 @@ class _SetupScreenState extends State<SetupScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(labelText: context.l10n.emailLabel),
-                      validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '')
+                      decoration: InputDecoration(
+                        labelText: context.l10n.emailLabel,
+                      ),
+                      validator: (v) =>
+                          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                              .hasMatch(v?.trim() ?? '')
                           ? null
                           : context.l10n.emailInvalid,
                     ),
@@ -181,12 +207,20 @@ class _SetupScreenState extends State<SetupScreen> {
                       decoration: InputDecoration(
                         labelText: context.l10n.passwordLabel,
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? context.l10n.showPassword : context.l10n.hidePassword,
-                          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          tooltip: _obscure
+                              ? context.l10n.showPassword
+                              : context.l10n.hidePassword,
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) => (v ?? '').isEmpty ? context.l10n.passwordRequired : null,
+                      validator: (v) => (v ?? '').isEmpty
+                          ? context.l10n.passwordRequired
+                          : null,
                     ),
                     if (hint != null) ...[
                       const SizedBox(height: 12),
@@ -199,10 +233,21 @@ class _SetupScreenState extends State<SetupScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.info_outline_rounded, size: 18, color: c.text),
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: c.text,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(hint, style: TextStyle(fontSize: 13, height: 1.4, color: c.text)),
+                              child: Text(
+                                hint,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  color: c.text,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -213,7 +258,11 @@ class _SetupScreenState extends State<SetupScreen> {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: () => setState(() => _advanced = !_advanced),
-                        icon: Icon(_advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                        icon: Icon(
+                          _advanced
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                        ),
                         label: Text(context.l10n.manualSetup),
                       ),
                     ),
@@ -226,13 +275,18 @@ class _SetupScreenState extends State<SetupScreen> {
                           color: c.danger.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(_error!, style: TextStyle(color: c.text, height: 1.4)),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(color: c.text, height: 1.4),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _busy ? null : _submit,
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
                       child: _busy
                           ? Row(
                               mainAxisSize: MainAxisSize.min,
@@ -240,13 +294,24 @@ class _SetupScreenState extends State<SetupScreen> {
                                 SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: c.onAction,
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
-                                Flexible(child: Text(_status ?? context.l10n.pleaseWait, overflow: TextOverflow.ellipsis)),
+                                Flexible(
+                                  child: Text(
+                                    _status ?? context.l10n.pleaseWait,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                             )
-                          : Text(context.l10n.signIn, style: const TextStyle(fontSize: 15)),
+                          : Text(
+                              context.l10n.signIn,
+                              style: const TextStyle(fontSize: 15),
+                            ),
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -266,10 +331,13 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Widget _advancedFields() {
     final c = context.colors;
-    String? required(String? v) => (v ?? '').trim().isEmpty ? context.l10n.required : null;
+    String? required(String? v) =>
+        (v ?? '').trim().isEmpty ? context.l10n.required : null;
     String? port(String? v) {
       final p = int.tryParse(v?.trim() ?? '');
-      return (p == null || p <= 0 || p > 65535) ? context.l10n.invalidPort : null;
+      return (p == null || p <= 0 || p > 65535)
+          ? context.l10n.invalidPort
+          : null;
     }
 
     Widget server(
@@ -282,7 +350,10 @@ class _SetupScreenState extends State<SetupScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
+          Text(
+            title,
+            style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
+          ),
           const SizedBox(height: 8),
           TextFormField(
             controller: host,
@@ -307,9 +378,18 @@ class _SetupScreenState extends State<SetupScreen> {
                   initialValue: sec,
                   decoration: InputDecoration(labelText: context.l10n.security),
                   items: [
-                    const DropdownMenuItem(value: SocketType.ssl, child: Text('SSL/TLS')),
-                    const DropdownMenuItem(value: SocketType.starttls, child: Text('STARTTLS')),
-                    DropdownMenuItem(value: SocketType.plain, child: Text(context.l10n.securityNone)),
+                    const DropdownMenuItem(
+                      value: SocketType.ssl,
+                      child: Text('SSL/TLS'),
+                    ),
+                    const DropdownMenuItem(
+                      value: SocketType.starttls,
+                      child: Text('STARTTLS'),
+                    ),
+                    DropdownMenuItem(
+                      value: SocketType.plain,
+                      child: Text(context.l10n.securityNone),
+                    ),
                   ],
                   onChanged: (v) => onSec(v ?? SocketType.ssl),
                 ),
@@ -325,12 +405,26 @@ class _SetupScreenState extends State<SetupScreen> {
       children: [
         TextFormField(
           controller: _login,
-          decoration: InputDecoration(labelText: context.l10n.usernameIfDifferent),
+          decoration: InputDecoration(
+            labelText: context.l10n.usernameIfDifferent,
+          ),
         ),
         const SizedBox(height: 16),
-        server(context.l10n.incomingServer, _imapHost, _imapPort, _imapSec, (v) => setState(() => _imapSec = v)),
+        server(
+          context.l10n.incomingServer,
+          _imapHost,
+          _imapPort,
+          _imapSec,
+          (v) => setState(() => _imapSec = v),
+        ),
         const SizedBox(height: 16),
-        server(context.l10n.outgoingServer, _smtpHost, _smtpPort, _smtpSec, (v) => setState(() => _smtpSec = v)),
+        server(
+          context.l10n.outgoingServer,
+          _smtpHost,
+          _smtpPort,
+          _smtpSec,
+          (v) => setState(() => _smtpSec = v),
+        ),
         const SizedBox(height: 8),
       ],
     );

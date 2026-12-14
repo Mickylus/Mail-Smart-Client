@@ -19,7 +19,11 @@ class MailSmartLogo extends StatelessWidget {
         color: c.accent,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(Icons.mail_outline_rounded, size: size * 0.56, color: c.onAccent),
+      child: Icon(
+        Icons.mail_outline_rounded,
+        size: size * 0.56,
+        color: c.onAccent,
+      ),
     );
   }
 }

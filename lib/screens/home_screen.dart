@@ -38,7 +38,11 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _AccountSession extends StatefulWidget {
-  const _AccountSession({super.key, required this.account, required this.accounts});
+  const _AccountSession({
+    super.key,
+    required this.account,
+    required this.accounts,
+  });
 
   final AccountConfig account;
   final AccountStore accounts;
@@ -61,7 +65,9 @@ class _AccountSessionState extends State<_AccountSession> {
     final pwd = await widget.accounts.passwordFor(widget.account);
     if (!mounted) return;
     if (pwd == null) {
-      setState(() => _error = context.l10n.passwordMissing(widget.account.email));
+      setState(
+        () => _error = context.l10n.passwordMissing(widget.account.email),
+      );
       return;
     }
     final service = MailService(widget.account, pwd);
@@ -108,17 +114,26 @@ class _MailHomeState extends State<_MailHome> {
 
   MailService get _s => widget.service;
 
-  void _compose([ComposeMode mode = ComposeMode.newMessage, MimeMessage? original]) {
+  void _compose([
+    ComposeMode mode = ComposeMode.newMessage,
+    MimeMessage? original,
+  ]) {
     openCompose(context, _s, mode: mode, original: original);
   }
 
   void _addAccount() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => SetupScreen(store: widget.accounts, canCancel: true)),
+      MaterialPageRoute(
+        builder: (_) => SetupScreen(store: widget.accounts, canCancel: true),
+      ),
     );
   }
 
-  void _settings() => showSettingsDialog(context, accounts: widget.accounts, onAddAccount: _addAccount);
+  void _settings() => showSettingsDialog(
+    context,
+    accounts: widget.accounts,
+    onAddAccount: _addAccount,
+  );
 
   Widget _sidebar({bool closeOnTap = false}) {
     void close() {
@@ -160,7 +175,8 @@ class _MailHomeState extends State<_MailHome> {
           body: MessageView(
             service: _s,
             message: m,
-            onCompose: (mode, full) => openCompose(pageContext, _s, mode: mode, original: full),
+            onCompose: (mode, full) =>
+                openCompose(pageContext, _s, mode: mode, original: full),
             onClosed: () => Navigator.of(pageContext).maybePop(),
           ),
         ),
@@ -248,7 +264,10 @@ class _EmptyReader extends StatelessWidget {
           children: [
             Icon(Icons.mark_email_read_outlined, size: 48, color: c.border),
             const SizedBox(height: 12),
-            Text(context.l10n.selectMessage, style: headingFont(fontSize: 18, color: c.textMuted)),
+            Text(
+              context.l10n.selectMessage,
+              style: headingFont(fontSize: 18, color: c.textMuted),
+            ),
           ],
         ),
       ),

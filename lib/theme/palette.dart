@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Colori dell'app per ruolo. Due varianti:
+/// Stile grafico dell'app; ognuno ha una variante chiara e una scura.
+enum AppStyle {
+  /// Taupe + Ocra (chiaro) / Graphite + Ocra (scuro), Space Grotesk + Inter.
+  classic,
+
+  /// Blu accento, verde per l'azione principale, inchiostro scuro; Mona Sans.
+  primer,
+}
+
+/// Colori dell'app per ruolo. Stile classico:
 /// - [light]: palette "Taupe" (Taupe, Grey Olive, Silver, Parchment + Ocra)
 /// - [dark]: palette "Graphite" (Graphite, Grey, Silver + Ocra)
 @immutable
@@ -23,7 +32,19 @@ class MailColors extends ThemeExtension<MailColors> {
     required this.strong,
     required this.onStrong,
     required this.danger,
-  });
+    Color? action,
+    Color? onAction,
+  }) : action = action ?? accent,
+       onAction = onAction ?? onAccent;
+
+  /// Tavolozza per [style] e [brightness].
+  static MailColors of(AppStyle style, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return switch (style) {
+      AppStyle.classic => dark ? MailColors.dark : MailColors.light,
+      AppStyle.primer => dark ? primerDark : primerLight,
+    };
+  }
 
   /// Barra laterale.
   final Color sidebar;
@@ -63,6 +84,11 @@ class MailColors extends ThemeExtension<MailColors> {
 
   final Color danger;
 
+  /// Pulsante dell'azione principale (Scrivi, Invia, Accedi).
+  /// Nello stile classico coincide con [accent].
+  final Color action;
+  final Color onAction;
+
   static const light = MailColors(
     sidebar: Color(0xFF463F3A), // Taupe
     sidebarCard: Color(0xFF3A3430),
@@ -101,6 +127,48 @@ class MailColors extends ThemeExtension<MailColors> {
     danger: Color(0xFFE58C76),
   );
 
+  static const primerLight = MailColors(
+    sidebar: Color(0xFF1F2328), // Ink
+    sidebarCard: Color(0xFF2D3239),
+    sidebarText: Color(0xFFF6F8FA),
+    sidebarMuted: Color(0xFFB7BDC5),
+    background: Color(0xFFF6F8FA), // canvas subtle
+    surface: Color(0xFFFFFFFF),
+    field: Color(0xFFFFFFFF),
+    text: Color(0xFF1F2328),
+    textMuted: Color(0xFF59636E),
+    border: Color(0xFFD1D9E0),
+    divider: Color(0xFFE1E6EB),
+    accent: Color(0xFF0969DA), // Accent
+    onAccent: Color(0xFFFFFFFF),
+    strong: Color(0xFF1F2328),
+    onStrong: Color(0xFFFFFFFF),
+    danger: Color(0xFFCF222E),
+    action: Color(0xFF1F883D), // Success
+    onAction: Color(0xFFFFFFFF),
+  );
+
+  static const primerDark = MailColors(
+    sidebar: Color(0xFF010409),
+    sidebarCard: Color(0xFF151B23),
+    sidebarText: Color(0xFFF0F6FC),
+    sidebarMuted: Color(0xFF9198A1),
+    background: Color(0xFF0D1117), // dark canvas
+    surface: Color(0xFF151B23),
+    field: Color(0xFF0D1117),
+    text: Color(0xFFF0F6FC),
+    textMuted: Color(0xFF9198A1),
+    border: Color(0xFF3D444D),
+    divider: Color(0xFF262C34),
+    accent: Color(0xFF4493F8),
+    onAccent: Color(0xFF0D1117),
+    strong: Color(0xFFD1D9E0),
+    onStrong: Color(0xFF0D1117),
+    danger: Color(0xFFF85149),
+    action: Color(0xFF238636),
+    onAction: Color(0xFFFFFFFF),
+  );
+
   @override
   MailColors copyWith() => this;
 
@@ -125,6 +193,8 @@ class MailColors extends ThemeExtension<MailColors> {
       strong: l(strong, other.strong),
       onStrong: l(onStrong, other.onStrong),
       danger: l(danger, other.danger),
+      action: l(action, other.action),
+      onAction: l(onAction, other.onAction),
     );
   }
 }
@@ -140,9 +210,13 @@ class ThemeController extends ChangeNotifier {
 
   static final instance = ThemeController._();
   static const _prefsKey = 'theme_mode';
+  static const _styleKey = 'theme_style';
 
   ThemeMode _mode = ThemeMode.system;
   ThemeMode get mode => _mode;
+
+  AppStyle _style = AppStyle.classic;
+  AppStyle get style => _style;
 
   Future<void> load() async {
     try {
@@ -151,6 +225,11 @@ class ThemeController extends ChangeNotifier {
       _mode = ThemeMode.values.firstWhere(
         (m) => m.name == saved,
         orElse: () => ThemeMode.system,
+      );
+      final savedStyle = prefs.getString(_styleKey);
+      _style = AppStyle.values.firstWhere(
+        (s) => s.name == savedStyle,
+        orElse: () => AppStyle.classic,
       );
     } catch (_) {
       // Preferenze non disponibili: resta il tema di sistema.
@@ -164,6 +243,16 @@ class ThemeController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefsKey, mode.name);
+    } catch (_) {}
+  }
+
+  Future<void> setStyle(AppStyle style) async {
+    if (style == _style) return;
+    _style = style;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_styleKey, style.name);
     } catch (_) {}
   }
 }
