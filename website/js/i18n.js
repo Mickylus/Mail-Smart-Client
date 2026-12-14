@@ -1,7 +1,7 @@
 // Traduzioni: il testo italiano è quello scritto in index.html, qui c'è l'inglese.
 const EN = {
   navFeatures: "Features", navPrivacy: "Privacy", navAi: "Local AI", navFaq: "FAQ", navDownload: "Download",
-  pillNew: "New", pillText: "Categories, a new look and an English interface",
+  pillNew: "New", pillText: "see the latest commit",
   heroTitle: "Your email, <em>without the noise</em>.",
   heroLead: "A fast, private email client. It works with Gmail, iCloud, Yahoo and any IMAP mailbox, including your company's. Your passwords stay on your computer.",
   ctaDownload: "Download for free", ctaMore: "See the features",
