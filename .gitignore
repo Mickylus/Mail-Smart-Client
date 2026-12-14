@@ -12,6 +12,7 @@
 .swiftpm/
 migrate_working_dir/
 
+AI_Rules.md
 # IntelliJ related
 *.iml
 *.ipr

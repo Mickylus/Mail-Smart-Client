@@ -33,6 +33,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\windows\runner\resources\app_icon.ico
+; Logo in alto a destra nelle pagine della procedura guidata.
+WizardSmallImageFile=wizard_small.png
 UninstallDisplayIcon={app}\{#AppExe}
 OutputDir=Output
 ; Nome fisso: il sito può puntare a .../releases/latest/download/MailSmart-Setup.exe
