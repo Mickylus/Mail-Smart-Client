@@ -350,19 +350,10 @@ class _ComposeViewState extends State<ComposeView> {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({
-    required this.label,
-    required this.controller,
-    this.hint,
-    this.trailing,
-    this.autofocus = false,
-  });
+  const _Field({required this.label, required this.controller});
 
   final String label;
   final TextEditingController controller;
-  final String? hint;
-  final Widget? trailing;
-  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -379,10 +370,8 @@ class _Field extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
-              autofocus: autofocus,
               style: TextStyle(color: c.text, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: hint,
+              decoration: const InputDecoration(
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -390,7 +379,6 @@ class _Field extends StatelessWidget {
               ),
             ),
           ),
-          ?trailing,
         ],
       ),
     );
