@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 import 'logo.dart';
@@ -61,7 +62,7 @@ class Sidebar extends StatelessWidget {
                   onPressed: service.isConnected ? onCompose : null,
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   icon: const Icon(Icons.edit_outlined, size: 20),
-                  label: const Text('Scrivi', style: TextStyle(fontSize: 15)),
+                  label: Text(context.l10n.compose, style: const TextStyle(fontSize: 15)),
                 ),
               ),
               const SizedBox(height: 18),
@@ -74,7 +75,7 @@ class Sidebar extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          'Connessione in corso…',
+                          context.l10n.connecting,
                           style: TextStyle(color: c.sidebarMuted, fontSize: 13),
                         ),
                       ),
@@ -91,19 +92,19 @@ class Sidebar extends StatelessWidget {
                         onTap: () => onMailboxSelected(box),
                       ),
                     const SizedBox(height: 18),
-                    _SectionLabel('Smart'),
-                    const _NavItem(
+                    _SectionLabel(context.l10n.sectionSmart),
+                    _NavItem(
                       icon: Icons.event_available_outlined,
-                      label: 'Eventi rilevati',
+                      label: context.l10n.detectedEvents,
                       comingSoon: true,
                     ),
-                    const _NavItem(
+                    _NavItem(
                       icon: Icons.auto_awesome_outlined,
-                      label: 'Riassunti IA',
+                      label: context.l10n.aiSummaries,
                       comingSoon: true,
                     ),
                     const SizedBox(height: 18),
-                    _SectionLabel('Account'),
+                    _SectionLabel(context.l10n.sectionAccounts),
                     for (final a in accounts.accounts)
                       _AccountItem(
                         account: a,
@@ -112,7 +113,7 @@ class Sidebar extends StatelessWidget {
                       ),
                     _NavItem(
                       icon: Icons.add_rounded,
-                      label: 'Aggiungi account',
+                      label: context.l10n.addAccount,
                       onTap: onAddAccount,
                       dense: true,
                     ),
@@ -124,7 +125,7 @@ class Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                 child: _NavItem(
                   icon: Icons.settings_outlined,
-                  label: 'Impostazioni',
+                  label: context.l10n.settings,
                   onTap: onSettings,
                 ),
               ),
@@ -225,7 +226,7 @@ class _NavItem extends StatelessWidget {
     );
     final padded = Padding(padding: const EdgeInsets.only(bottom: 2), child: item);
     return comingSoon
-        ? Tooltip(message: 'Funzione IA in arrivo', child: padded)
+        ? Tooltip(message: context.l10n.aiComingSoonTooltip, child: padded)
         : padded;
   }
 }
@@ -288,10 +289,10 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (label, dot) = switch (service.status) {
-      ConnectionStatus.connected => ('Connesso', c.accent),
-      ConnectionStatus.connecting => ('Connessione…', c.sidebarMuted),
-      ConnectionStatus.error => ('Non connesso', c.danger),
-      ConnectionStatus.idle => ('Non connesso', c.sidebarMuted),
+      ConnectionStatus.connected => (context.l10n.statusConnected, c.accent),
+      ConnectionStatus.connecting => (context.l10n.statusConnecting, c.sidebarMuted),
+      ConnectionStatus.error => (context.l10n.statusOffline, c.danger),
+      ConnectionStatus.idle => (context.l10n.statusOffline, c.sidebarMuted),
     };
     final muted = TextStyle(color: c.sidebarMuted, fontSize: 12, height: 1.4);
     return Container(
@@ -341,7 +342,7 @@ class _StatusCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'IA locale',
+                  context.l10n.localAi,
                   style: muted.copyWith(
                     color: c.sidebarMuted.withValues(alpha: 0.6),
                   ),

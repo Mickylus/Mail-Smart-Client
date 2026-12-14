@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
@@ -151,17 +152,17 @@ class _MessageViewState extends State<MessageView> {
                   onForward: () => widget.onCompose(ComposeMode.forward, full!),
                   onUnread: () => _run(
                     () => s.setSeen(m, false),
-                    done: 'Segnato come non letto',
+                    done: context.l10n.markedUnread,
                     closes: true,
                   ),
                   onFlag: () => _run(() => s.setFlagged(m, !m.isFlagged)),
-                  onArchive: () => _run(() => s.archive(m), done: 'Archiviato', closes: true),
-                  onDelete: () => _run(() => s.delete(m), done: 'Eliminato', closes: true),
+                  onArchive: () => _run(() => s.archive(m), done: context.l10n.archived, closes: true),
+                  onDelete: () => _run(() => s.delete(m), done: context.l10n.deleted, closes: true),
                 ),
               Expanded(
                 child: snap.hasError
                     ? ErrorPanel(
-                        message: 'Impossibile scaricare il messaggio.\n${snap.error}',
+                        message: context.l10n.messageDownloadFailed('${snap.error}'),
                         onRetry: () => setState(_load),
                       )
                     : SingleChildScrollView(
@@ -229,26 +230,26 @@ class _Toolbar extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: enabled ? onReply : null,
             icon: const Icon(Icons.reply_rounded, size: 18),
-            label: const Text('Rispondi'),
+            label: Text(context.l10n.reply),
           ),
           OutlinedButton.icon(
             onPressed: enabled ? onReplyAll : null,
             icon: const Icon(Icons.reply_all_rounded, size: 18),
-            label: const Text('Rispondi a tutti'),
+            label: Text(context.l10n.replyAll),
           ),
           OutlinedButton.icon(
             onPressed: enabled ? onForward : null,
             icon: const Icon(Icons.forward_rounded, size: 18),
-            label: const Text('Inoltra'),
+            label: Text(context.l10n.forward),
           ),
           const SizedBox(width: 12),
           IconButton(
-            tooltip: 'Segna come non letto',
+            tooltip: context.l10n.markUnread,
             onPressed: onUnread,
             icon: const Icon(Icons.mark_email_unread_outlined),
           ),
           IconButton(
-            tooltip: flagged ? 'Rimuovi da Speciali' : 'Aggiungi a Speciali',
+            tooltip: flagged ? context.l10n.removeStar : context.l10n.addStar,
             onPressed: onFlag,
             icon: Icon(
               flagged ? Icons.star_rounded : Icons.star_outline_rounded,
@@ -257,12 +258,12 @@ class _Toolbar extends StatelessWidget {
           ),
           if (hasArchive)
             IconButton(
-              tooltip: 'Archivia',
+              tooltip: context.l10n.archive,
               onPressed: onArchive,
               icon: const Icon(Icons.archive_outlined),
             ),
           IconButton(
-            tooltip: 'Elimina',
+            tooltip: context.l10n.delete,
             onPressed: onDelete,
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -319,8 +320,8 @@ class _Content extends StatelessWidget {
                   ),
                   if (fromEmail.isNotEmpty && fromEmail != sender)
                     SelectableText(fromEmail, style: muted),
-                  if (to.isNotEmpty) SelectableText('A: $to', style: muted),
-                  if (cc.isNotEmpty) SelectableText('Cc: $cc', style: muted),
+                  if (to.isNotEmpty) SelectableText(context.l10n.toLine(to), style: muted),
+                  if (cc.isNotEmpty) SelectableText(context.l10n.ccLine(cc), style: muted),
                 ],
               ),
             ),
@@ -329,12 +330,10 @@ class _Content extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const AiComingSoonCard(
+        AiComingSoonCard(
           icon: Icons.event_available_outlined,
-          title: 'Eventi rilevati dall\'IA locale',
-          description:
-              'Presto Mail Smart troverà date e appuntamenti in questa email '
-              'e nei PDF allegati, per aggiungerli al calendario con un clic.',
+          title: context.l10n.aiEventsTitle,
+          description: context.l10n.aiEventsBody,
         ),
         const SizedBox(height: 22),
         if (full == null)
@@ -352,7 +351,7 @@ class _Content extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onReply,
                 icon: const Icon(Icons.reply_rounded, size: 18),
-                label: const Text('Rispondi'),
+                label: Text(context.l10n.reply),
               ),
             ),
         ],
@@ -361,6 +360,16 @@ class _Content extends StatelessWidget {
   }
 }
 
+/// HTML già pronto (immagini cid incorporate) per messaggio: decodifica e
+/// conversione base64 si fanno una volta sola, non a ogni rebuild.
+final Expando<String> _preparedHtml = Expando('preparedHtml');
+
+String _htmlFor(MimeMessage message) => _preparedHtml[message] ??= () {
+  final html = message.decodeTextHtmlPart();
+  if (html == null || html.trim().isEmpty) return '';
+  return inlineCidImages(html, message);
+}();
+
 class _Body extends StatelessWidget {
   const _Body({required this.message});
   final MimeMessage message;
@@ -368,8 +377,8 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final html = message.decodeTextHtmlPart();
-    if (html != null && html.trim().isNotEmpty) {
+    final html = _htmlFor(message);
+    if (html.isNotEmpty) {
       // Le email HTML sono pensate per sfondo bianco: nel tema scuro le
       // mostriamo su un foglio chiaro per non perdere colori e contrasto.
       final dark = Theme.of(context).brightness == Brightness.dark;
@@ -384,7 +393,7 @@ class _Body extends StatelessWidget {
             : null,
         child: SelectionArea(
           child: HtmlWidget(
-            inlineCidImages(html, message),
+            html,
             textStyle: TextStyle(
               fontSize: 15,
               height: 1.5,
@@ -401,7 +410,7 @@ class _Body extends StatelessWidget {
     }
     final text = message.decodeTextPlainPart() ?? '';
     return SelectableText(
-      text.trim().isEmpty ? '(messaggio senza testo)' : text.trim(),
+      text.trim().isEmpty ? context.l10n.noBody : text.trim(),
       style: TextStyle(fontSize: 15, height: 1.6, color: c.text),
     );
   }
@@ -445,6 +454,8 @@ class _AttachmentChip extends StatefulWidget {
   State<_AttachmentChip> createState() => _AttachmentChipState();
 }
 
+const _thumbPreloadLimit = 3 * 1024 * 1024;
+
 class _AttachmentChipState extends State<_AttachmentChip> {
   bool _busy = false;
   Future<Uint8List>? _bytes;
@@ -455,14 +466,17 @@ class _AttachmentChipState extends State<_AttachmentChip> {
     final n = widget.info.fileName?.trim();
     if (n != null && n.isNotEmpty) return n;
     final sub = widget.info.mediaType?.text.split('/').last ?? 'bin';
-    return _isImage ? 'immagine.$sub' : 'allegato.$sub';
+    return _isImage ? '${tr.imageFallbackName}.$sub' : '${tr.attachmentFallbackName}.$sub';
   }
 
   @override
   void initState() {
     super.initState();
     // Le immagini si scaricano subito per mostrare l'anteprima.
-    if (_isImage) _bytes = _load();
+    // Le immagini piccole si scaricano subito per mostrare l'anteprima;
+    // quelle grandi solo quando l'utente le apre o le salva.
+    final size = widget.info.size;
+    if (_isImage && (size == null || size < _thumbPreloadLimit)) _bytes = _load();
   }
 
   Future<Uint8List> _load() =>
@@ -482,7 +496,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
         path = '${dir.path}${Platform.pathSeparator}$_name';
       }
       await File(path).writeAsBytes(bytes);
-      if (mounted) showInfo(context, 'Salvato in $path');
+      if (mounted) showInfo(context, context.l10n.savedTo(path));
     } catch (e) {
       _bytes = null; // al prossimo tentativo riprova dal server
       if (mounted) showError(context, e);
@@ -511,7 +525,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                         style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
                   ),
                   IconButton(
-                    tooltip: 'Salva',
+                    tooltip: context.l10n.save,
                     icon: const Icon(Icons.download_rounded),
                     onPressed: () {
                       Navigator.pop(ctx);
@@ -519,7 +533,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Chiudi',
+                    tooltip: context.l10n.close,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(ctx),
                   ),
@@ -549,7 +563,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                       fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text('Formato immagine non supportato. Salvala per aprirla.',
+                        child: Text(context.l10n.imageUnsupported,
                             style: TextStyle(color: c.text)),
                       ),
                     );
@@ -584,7 +598,15 @@ class _AttachmentChipState extends State<_AttachmentChip> {
         child: FutureBuilder<Uint8List>(
           future: _bytes,
           builder: (context, snap) => snap.hasData
-              ? Image.memory(snap.data!, fit: BoxFit.cover, errorBuilder: (_, _, _) => badge)
+              ? Image.memory(
+                  snap.data!,
+                  fit: BoxFit.cover,
+                  // Decodifica ridotta: una foto da 12 MP non serve intera
+                  // per una miniatura da 40 px.
+                  cacheWidth: 120,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => badge,
+                )
               : badge,
         ),
       ),
@@ -623,7 +645,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text),
                     ),
                     Text(
-                      [if (size != null) formatBytes(size), if (_isImage) 'clic per vedere'].join(' · '),
+                      [if (size != null) formatBytes(size), if (_isImage) context.l10n.clickToView].join(' · '),
                       style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
                   ],
@@ -640,7 +662,7 @@ class _AttachmentChipState extends State<_AttachmentChip> {
                       ),
                     )
                   : IconButton(
-                      tooltip: 'Salva allegato',
+                      tooltip: context.l10n.saveAttachment,
                       onPressed: _save,
                       icon: Icon(Icons.download_rounded, color: c.textMuted),
                     ),

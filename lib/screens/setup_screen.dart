@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/logo.dart';
@@ -52,18 +53,16 @@ class _SetupScreenState extends State<SetupScreen> {
   String? get _providerHint {
     final domain = _email.text.split('@').last.toLowerCase();
     if (domain == 'gmail.com' || domain == 'googlemail.com') {
-      return 'Gmail: attiva la verifica in due passaggi e crea una "password per le app" '
-          'da myaccount.google.com/apppasswords. Usa quella qui sotto.';
+      return context.l10n.setupHintGmail;
     }
     if (domain == 'icloud.com' || domain == 'me.com' || domain == 'mac.com') {
-      return 'iCloud: genera una "password specifica per app" da account.apple.com.';
+      return context.l10n.setupHintICloud;
     }
     if (domain.startsWith('yahoo.')) {
-      return 'Yahoo: genera una "password per app" dalle impostazioni di sicurezza dell\'account.';
+      return context.l10n.setupHintYahoo;
     }
     if (domain == 'outlook.com' || domain == 'hotmail.com' || domain == 'live.com' || domain.startsWith('outlook.')) {
-      return 'Outlook.com richiede l\'accesso OAuth di Microsoft, non ancora supportato: '
-          'con la sola password il login potrebbe essere rifiutato.';
+      return context.l10n.setupHintOutlook;
     }
     return null;
   }
@@ -77,13 +76,12 @@ class _SetupScreenState extends State<SetupScreen> {
     });
     try {
       if (!_advanced || _imapHost.text.trim().isEmpty) {
-        setState(() => _status = 'Cerco i server di posta…');
+        setState(() => _status = context.l10n.setupDiscovering);
         final found = await discoverServers(email);
         if (found == null) {
           setState(() {
             _advanced = true;
-            _error = 'Non ho trovato i server per questo indirizzo. '
-                'Inseriscili a mano (li trovi nelle istruzioni del tuo provider).';
+            _error = context.l10n.setupDiscoveryFailed;
           });
           return;
         }
@@ -107,7 +105,7 @@ class _SetupScreenState extends State<SetupScreen> {
         smtpSecurity: _smtpSec,
       );
 
-      setState(() => _status = 'Accesso a ${account.imapHost}…');
+      setState(() => _status = context.l10n.setupSigningIn(account.imapHost));
       await MailService.testCredentials(account, _password.text);
       await widget.store.save(account, _password.text);
       if (mounted && widget.canCancel) Navigator.of(context).pop(true);
@@ -130,7 +128,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return Scaffold(
       backgroundColor: c.background,
       appBar: widget.canCancel
-          ? AppBar(backgroundColor: c.background, title: const Text('Aggiungi account'))
+          ? AppBar(backgroundColor: c.background, title: Text(context.l10n.addAccount))
           : null,
       body: SafeArea(
         child: Center(
@@ -147,20 +145,19 @@ class _SetupScreenState extends State<SetupScreen> {
                       Center(child: MailSmartWordmark(color: c.text, logoSize: 44)),
                       const SizedBox(height: 32),
                     ],
-                    Text('Collega la tua email', style: headingFont(fontSize: 26, color: c.text)),
+                    Text(context.l10n.setupTitle, style: headingFont(fontSize: 26, color: c.text)),
                     const SizedBox(height: 6),
                     Text(
-                      'Funziona con qualsiasi account IMAP/SMTP: Gmail, iCloud, Yahoo, '
-                      'Libero, Aruba, il dominio della tua azienda…',
+                      context.l10n.setupSubtitle,
                       style: TextStyle(color: c.textMuted, height: 1.4),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _name,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Il tuo nome',
-                        hintText: 'Come ti vedranno i destinatari',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.yourName,
+                        hintText: context.l10n.yourNameHint,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -170,10 +167,10 @@ class _SetupScreenState extends State<SetupScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: InputDecoration(labelText: context.l10n.emailLabel),
                       validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '')
                           ? null
-                          : 'Inserisci un indirizzo email valido',
+                          : context.l10n.emailInvalid,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -182,14 +179,14 @@ class _SetupScreenState extends State<SetupScreen> {
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _busy ? null : _submit(),
                       decoration: InputDecoration(
-                        labelText: 'Password (o password per le app)',
+                        labelText: context.l10n.passwordLabel,
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Mostra password' : 'Nascondi password',
+                          tooltip: _obscure ? context.l10n.showPassword : context.l10n.hidePassword,
                           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) => (v ?? '').isEmpty ? 'Inserisci la password' : null,
+                      validator: (v) => (v ?? '').isEmpty ? context.l10n.passwordRequired : null,
                     ),
                     if (hint != null) ...[
                       const SizedBox(height: 12),
@@ -217,7 +214,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       child: TextButton.icon(
                         onPressed: () => setState(() => _advanced = !_advanced),
                         icon: Icon(_advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-                        label: const Text('Configurazione manuale dei server'),
+                        label: Text(context.l10n.manualSetup),
                       ),
                     ),
                     if (_advanced) _advancedFields(),
@@ -246,14 +243,14 @@ class _SetupScreenState extends State<SetupScreen> {
                                   child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
                                 ),
                                 const SizedBox(width: 12),
-                                Flexible(child: Text(_status ?? 'Attendi…', overflow: TextOverflow.ellipsis)),
+                                Flexible(child: Text(_status ?? context.l10n.pleaseWait, overflow: TextOverflow.ellipsis)),
                               ],
                             )
-                          : const Text('Accedi', style: TextStyle(fontSize: 15)),
+                          : Text(context.l10n.signIn, style: const TextStyle(fontSize: 15)),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'La password resta su questo dispositivo, nel portachiavi del sistema.',
+                      context.l10n.passwordStaysLocal,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
@@ -269,10 +266,10 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Widget _advancedFields() {
     final c = context.colors;
-    String? required(String? v) => (v ?? '').trim().isEmpty ? 'Obbligatorio' : null;
+    String? required(String? v) => (v ?? '').trim().isEmpty ? context.l10n.required : null;
     String? port(String? v) {
       final p = int.tryParse(v?.trim() ?? '');
-      return (p == null || p <= 0 || p > 65535) ? 'Porta non valida' : null;
+      return (p == null || p <= 0 || p > 65535) ? context.l10n.invalidPort : null;
     }
 
     Widget server(
@@ -289,7 +286,7 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: 8),
           TextFormField(
             controller: host,
-            decoration: const InputDecoration(labelText: 'Server'),
+            decoration: InputDecoration(labelText: context.l10n.server),
             validator: _advanced ? required : null,
           ),
           const SizedBox(height: 8),
@@ -300,7 +297,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 child: TextFormField(
                   controller: portCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Porta'),
+                  decoration: InputDecoration(labelText: context.l10n.port),
                   validator: _advanced ? port : null,
                 ),
               ),
@@ -308,11 +305,11 @@ class _SetupScreenState extends State<SetupScreen> {
               Expanded(
                 child: DropdownButtonFormField<SocketType>(
                   initialValue: sec,
-                  decoration: const InputDecoration(labelText: 'Sicurezza'),
-                  items: const [
-                    DropdownMenuItem(value: SocketType.ssl, child: Text('SSL/TLS')),
-                    DropdownMenuItem(value: SocketType.starttls, child: Text('STARTTLS')),
-                    DropdownMenuItem(value: SocketType.plain, child: Text('Nessuna')),
+                  decoration: InputDecoration(labelText: context.l10n.security),
+                  items: [
+                    const DropdownMenuItem(value: SocketType.ssl, child: Text('SSL/TLS')),
+                    const DropdownMenuItem(value: SocketType.starttls, child: Text('STARTTLS')),
+                    DropdownMenuItem(value: SocketType.plain, child: Text(context.l10n.securityNone)),
                   ],
                   onChanged: (v) => onSec(v ?? SocketType.ssl),
                 ),
@@ -328,14 +325,12 @@ class _SetupScreenState extends State<SetupScreen> {
       children: [
         TextFormField(
           controller: _login,
-          decoration: const InputDecoration(
-            labelText: 'Nome utente (se diverso dall\'email)',
-          ),
+          decoration: InputDecoration(labelText: context.l10n.usernameIfDifferent),
         ),
         const SizedBox(height: 16),
-        server('Posta in arrivo (IMAP)', _imapHost, _imapPort, _imapSec, (v) => setState(() => _imapSec = v)),
+        server(context.l10n.incomingServer, _imapHost, _imapPort, _imapSec, (v) => setState(() => _imapSec = v)),
         const SizedBox(height: 16),
-        server('Posta in uscita (SMTP)', _smtpHost, _smtpPort, _smtpSec, (v) => setState(() => _smtpSec = v)),
+        server(context.l10n.outgoingServer, _smtpHost, _smtpPort, _smtpSec, (v) => setState(() => _smtpSec = v)),
         const SizedBox(height: 8),
       ],
     );

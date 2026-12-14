@@ -2,6 +2,7 @@ import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
 
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
@@ -58,9 +59,9 @@ class _MessageListPaneState extends State<MessageListPane> {
       builder: (context, _) {
         final box = s.currentMailbox;
         final title = s.searchQuery != null
-            ? 'Risultati'
+            ? context.l10n.searchResults
             : box == null
-            ? 'Posta'
+            ? context.l10n.mailFallbackTitle
             : mailboxLabel(box);
         return ColoredBox(
           color: c.background,
@@ -76,7 +77,7 @@ class _MessageListPaneState extends State<MessageListPane> {
                       children: [
                         if (widget.onMenu != null) ...[
                           IconButton(
-                            tooltip: 'Menu',
+                            tooltip: context.l10n.menu,
                             onPressed: widget.onMenu,
                             icon: Icon(Icons.menu_rounded, color: c.text),
                           ),
@@ -94,12 +95,12 @@ class _MessageListPaneState extends State<MessageListPane> {
                           Padding(
                             padding: const EdgeInsets.only(right: 4),
                             child: Text(
-                              '${s.unreadLoaded} non lette',
+                              context.l10n.unreadCount(s.unreadLoaded),
                               style: TextStyle(fontSize: 13, color: c.textMuted),
                             ),
                           ),
                         IconButton(
-                          tooltip: 'Aggiorna',
+                          tooltip: context.l10n.refresh,
                           onPressed: s.isConnected ? s.refresh : null,
                           icon: const Icon(Icons.refresh_rounded),
                         ),
@@ -113,11 +114,11 @@ class _MessageListPaneState extends State<MessageListPane> {
                         textInputAction: TextInputAction.search,
                         onSubmitted: s.search,
                         decoration: InputDecoration(
-                          hintText: 'Cerca nella cartella…',
+                          hintText: context.l10n.searchHint,
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: s.searchQuery != null
                               ? IconButton(
-                                  tooltip: 'Annulla ricerca',
+                                  tooltip: context.l10n.clearSearch,
                                   icon: const Icon(Icons.close_rounded),
                                   onPressed: () {
                                     _search.clear();
@@ -136,16 +137,16 @@ class _MessageListPaneState extends State<MessageListPane> {
                         for (final f in ListFilter.values)
                           _FilterChip(
                             label: switch (f) {
-                              ListFilter.all => 'Tutte',
-                              ListFilter.unread => 'Non lette',
-                              ListFilter.flagged => 'Speciali',
+                              ListFilter.all => context.l10n.filterAll,
+                              ListFilter.unread => context.l10n.filterUnread,
+                              ListFilter.flagged => context.l10n.filterStarred,
                             },
                             selected: s.filter == f,
                             onTap: () => s.setFilter(f),
                           ),
-                        const Tooltip(
-                          message: 'Funzione IA in arrivo',
-                          child: _FilterChip(label: 'Con eventi', disabled: true),
+                        Tooltip(
+                          message: context.l10n.aiComingSoonTooltip,
+                          child: _FilterChip(label: context.l10n.filterWithEvents, disabled: true),
                         ),
                       ],
                     ),
@@ -164,7 +165,7 @@ class _MessageListPaneState extends State<MessageListPane> {
     final c = context.colors;
     if (s.status == ConnectionStatus.error) {
       return ErrorPanel(
-        message: s.errorMessage ?? 'Errore di connessione.',
+        message: s.errorMessage ?? context.l10n.connectionError,
         onRetry: s.retry,
       );
     }
@@ -176,10 +177,10 @@ class _MessageListPaneState extends State<MessageListPane> {
       return Center(
         child: Text(
           s.searchQuery != null
-              ? 'Nessun risultato per "${s.searchQuery}".'
+              ? context.l10n.noResults(s.searchQuery!)
               : s.filter == ListFilter.all
-              ? 'Questa cartella è vuota.'
-              : 'Nessun messaggio con questo filtro\ntra quelli caricati.',
+              ? context.l10n.folderEmpty
+              : context.l10n.noFilterResults,
           textAlign: TextAlign.center,
           style: TextStyle(color: c.textMuted),
         ),
@@ -204,7 +205,7 @@ class _MessageListPaneState extends State<MessageListPane> {
               return Center(
                 child: TextButton(
                   onPressed: s.loadMore,
-                  child: const Text('Carica altri'),
+                  child: Text(context.l10n.loadMore),
                 ),
               );
             }

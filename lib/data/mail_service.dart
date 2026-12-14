@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'account_store.dart';
 import 'contacts.dart';
+import '../l10n/l10n.dart';
 
 enum ConnectionStatus { idle, connecting, connected, error }
 
@@ -97,7 +98,11 @@ class MailService extends ChangeNotifier {
   final Map<int, MimeMessage> _contents = {};
 
   /// Messaggi della cartella corrente, filtrati.
-  List<MimeMessage> get messages => switch (filter) {
+  // Vista filtrata e contatore memorizzati: invalidati a ogni _notify().
+  List<MimeMessage>? _filteredCache;
+  int? _unreadCache;
+
+  List<MimeMessage> get messages => _filteredCache ??= switch (filter) {
     ListFilter.all => _messages,
     ListFilter.unread => _messages.where((m) => !m.isSeen).toList(),
     ListFilter.flagged => _messages.where((m) => m.isFlagged).toList(),
@@ -109,7 +114,8 @@ class MailService extends ChangeNotifier {
     return _loadedPages * pageSize < total;
   }
 
-  int get unreadLoaded => _messages.where((m) => !m.isSeen).length;
+  int get unreadLoaded =>
+      _unreadCache ??= _messages.where((m) => !m.isSeen).length;
 
   bool get isConnected => status == ConnectionStatus.connected;
 
@@ -145,7 +151,13 @@ class MailService extends ChangeNotifier {
       await client.connect(timeout: const Duration(seconds: 25));
       _events = client.eventStream.listen(_onEvent);
       await contacts.load();
-      unawaited(contacts.harvest(_password));
+      // La rubrica si riempie dopo qualche secondo, per non rubare banda
+      // al primo caricamento della posta.
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 8), () {
+          if (!_disposed) return contacts.harvest(_password);
+        }),
+      );
       final boxes = await client.listMailboxes();
       mailboxes = _sortMailboxes(boxes.where((b) => !b.isNotSelectable));
       status = ConnectionStatus.connected;
@@ -277,20 +289,47 @@ class MailService extends ChangeNotifier {
   MimeMessage? cachedContents(MimeMessage m) =>
       m.uid == null ? null : _contents[m.uid!];
 
-  /// Scarica il messaggio completo e lo segna come letto.
+  /// Messaggi più grandi di così vengono scaricati senza allegati:
+  /// testo e immagini incorporate subito, il resto solo su richiesta.
+  static const _fullDownloadLimit = 512 * 1024;
+
+  /// Quanti messaggi aperti tenere in memoria.
+  static const _contentsCacheSize = 40;
+
+  final Map<int, Future<MimeMessage>> _inFlight = {};
+
+  /// Scarica il contenuto del messaggio e lo segna come letto.
+  /// Gli allegati dei messaggi grandi arrivano dopo, con [downloadPart].
   Future<MimeMessage> fetchContents(MimeMessage message) async {
     final cached = cachedContents(message);
     if (cached != null) return cached;
-    final full = await _client!.fetchMessageContents(
+    final uid = message.uid;
+    if (uid != null && _inFlight.containsKey(uid)) return _inFlight[uid]!;
+
+    final future = _client!.fetchMessageContents(
       message,
       markAsSeen: !message.isSeen,
+      maxSize: _fullDownloadLimit,
+      includedInlineTypes: const [MediaToptype.image],
     );
-    if (!message.isSeen) {
-      message.isSeen = true;
-      _notify();
+    if (uid != null) _inFlight[uid] = future;
+    try {
+      final full = await future;
+      if (!message.isSeen) {
+        message.isSeen = true;
+        _notify();
+      }
+      if (uid != null) {
+        _contents.remove(uid);
+        _contents[uid] = full;
+        while (_contents.length > _contentsCacheSize) {
+          _contents.remove(_contents.keys.first);
+        }
+      }
+      return full;
+    } finally {
+      if (uid != null) _inFlight.remove(uid);
     }
-    if (message.uid != null) _contents[message.uid!] = full;
-    return full;
   }
 
   /// Contenuto di un allegato. Prima prova dal messaggio già scaricato,
@@ -303,9 +342,9 @@ class MailService extends ChangeNotifier {
       final remote = _partBytes(await _client!.fetchMessagePart(full, fetchId));
       if (remote != null) return remote;
     } catch (e) {
-      throw MailError('Download dell\'allegato non riuscito: ${_describe(e)}', e);
+      throw MailError(tr.errAttachmentDownload(_describe(e)), e);
     }
-    throw MailError('Il server non ha restituito il contenuto dell\'allegato.');
+    throw MailError(tr.errAttachmentEmpty);
   }
 
   static Uint8List? _partBytes(MimePart? part) {
@@ -345,7 +384,7 @@ class MailService extends ChangeNotifier {
   Future<void> archive(MimeMessage m) => _guard(() async {
     final archive = _client!.getMailbox(MailboxFlag.archive);
     if (archive == null) {
-      throw MailError('Questo account non ha una cartella Archivio.');
+      throw MailError(tr.errNoArchive);
     }
     await _client!.moveMessage(m, archive);
     _removeLocal(m);
@@ -370,9 +409,14 @@ class MailService extends ChangeNotifier {
 
   Future<void> send(OutgoingMessage out) async {
     final client = _client;
-    if (client == null) throw MailError('Non connesso al server.');
+    if (client == null) throw MailError(tr.errNotConnected);
     final from = account.address;
-    final original = out.original;
+    var original = out.original;
+    if (out.mode == ComposeMode.forward && original != null) {
+      // Per inoltrare servono anche gli allegati, che i messaggi grandi
+      // non hanno ancora scaricato.
+      original = await client.fetchMessageContents(original);
+    }
 
     final MessageBuilder builder;
     switch (out.mode) {
@@ -419,7 +463,7 @@ class MailService extends ChangeNotifier {
         );
       }
     } catch (e) {
-      throw MailError('Invio non riuscito: ${_describe(e)}', e);
+      throw MailError(tr.errSendFailed(_describe(e)), e);
     }
   }
 
@@ -508,17 +552,15 @@ class MailService extends ChangeNotifier {
         lower.contains('authentication failed') ||
         lower.contains('login failed') ||
         lower.contains('[auth')) {
-      return 'Email o password non corretti. Con Gmail, iCloud e Yahoo serve '
-          'una "password per le app", non la password normale.';
+      return tr.errAuth;
     }
     if (lower.contains('socketexception') ||
         lower.contains('failed host lookup') ||
         lower.contains('connection refused')) {
-      return 'Impossibile raggiungere il server. Controlla la connessione '
-          'e l\'indirizzo del server.';
+      return tr.errUnreachable;
     }
     if (lower.contains('timeout')) {
-      return 'Il server non risponde (timeout). Riprova tra poco.';
+      return tr.errTimeout;
     }
     if (e is MailException) return e.message ?? text;
     return text;
@@ -532,6 +574,8 @@ class MailService extends ChangeNotifier {
   }
 
   void _notify() {
+    _filteredCache = null;
+    _unreadCache = null;
     if (!_disposed) notifyListeners();
   }
 
@@ -559,13 +603,13 @@ class MailService extends ChangeNotifier {
 
 /// Nome leggibile (in italiano) di una cartella.
 String mailboxLabel(Mailbox b) {
-  if (b.isInbox) return 'Posta in arrivo';
-  if (b.isSent) return 'Inviati';
-  if (b.isDrafts) return 'Bozze';
-  if (b.isTrash) return 'Cestino';
-  if (b.isJunk) return 'Spam';
-  if (b.isArchive) return 'Archivio';
-  if (b.hasFlag(MailboxFlag.flagged)) return 'Speciali';
-  if (b.hasFlag(MailboxFlag.all)) return 'Tutti i messaggi';
+  if (b.isInbox) return tr.mailboxInbox;
+  if (b.isSent) return tr.mailboxSent;
+  if (b.isDrafts) return tr.mailboxDrafts;
+  if (b.isTrash) return tr.mailboxTrash;
+  if (b.isJunk) return tr.mailboxSpam;
+  if (b.isArchive) return tr.mailboxArchive;
+  if (b.hasFlag(MailboxFlag.flagged)) return tr.mailboxStarred;
+  if (b.hasFlag(MailboxFlag.all)) return tr.mailboxAll;
   return b.name;
 }

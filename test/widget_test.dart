@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mail_smart_client/data/account_store.dart';
+import 'package:mail_smart_client/l10n/l10n.dart';
 import 'package:mail_smart_client/main.dart';
 import 'package:mail_smart_client/theme/palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,32 +64,49 @@ void main() {
     });
   });
 
-  for (final size in const [Size(1440, 900), Size(400, 860)]) {
-    testWidgets('Senza account compare la schermata di accesso (${size.width.toInt()}px)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+  for (final (lang, hint) in const [
+    (AppLanguage.it, 'password per le app'),
+    (AppLanguage.en, 'app password'),
+  ]) {
+    for (final size in const [Size(1440, 900), Size(400, 860)]) {
+      testWidgets(
+        'Senza account compare la schermata di accesso (${lang.name}, ${size.width.toInt()}px)',
+        (tester) async {
+          await LocaleController.instance.setLanguage(lang);
+          addTearDown(
+            () => LocaleController.instance.setLanguage(AppLanguage.system),
+          );
+          final t = lookupAppLocalizations(Locale(lang.name));
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
 
-      final store = AccountStore();
-      await store.load();
-      await tester.pumpWidget(MailSmartApp(accounts: store));
-      await tester.pump();
+          final store = AccountStore();
+          await store.load();
+          await tester.pumpWidget(MailSmartApp(accounts: store));
+          await tester.pump();
 
-      expect(find.text('Collega la tua email'), findsOneWidget);
+          expect(find.text(t.setupTitle), findsOneWidget);
 
-      // Validazione: email non valida.
-      await tester.enterText(find.byType(TextFormField).at(1), 'non-una-email');
-      await tester.tap(find.text('Accedi'));
-      await tester.pump();
-      expect(find.text('Inserisci un indirizzo email valido'), findsOneWidget);
+          // Validazione: email non valida.
+          await tester.enterText(
+            find.byType(TextFormField).at(1),
+            'non-una-email',
+          );
+          await tester.tap(find.text(t.signIn));
+          await tester.pump();
+          expect(find.text(t.emailInvalid), findsOneWidget);
 
-      // Suggerimento specifico per Gmail.
-      await tester.enterText(find.byType(TextFormField).at(1), 'test@gmail.com');
-      await tester.pump();
-      expect(find.textContaining('password per le app'), findsWidgets);
-    });
+          // Suggerimento specifico per Gmail.
+          await tester.enterText(
+            find.byType(TextFormField).at(1),
+            'test@gmail.com',
+          );
+          await tester.pump();
+          expect(find.textContaining(hint), findsWidgets);
+        },
+      );
+    }
   }
 
   testWidgets('Tema scuro: usa la palette Graphite', (tester) async {

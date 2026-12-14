@@ -3,20 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../data/sender_logos.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 
 /// Mittente da mostrare: nome se c'è, altrimenti indirizzo.
 String senderLabel(MimeMessage m) {
   final from = m.from?.firstOrNull ?? m.sender;
-  if (from == null) return '(sconosciuto)';
+  if (from == null) return tr.unknownSender;
   final name = from.personalName?.trim();
   return (name == null || name.isEmpty) ? from.email : name;
 }
 
 String subjectLabel(MimeMessage m) {
   final s = m.decodeSubject()?.trim();
-  return (s == null || s.isEmpty) ? '(nessun oggetto)' : s;
+  return (s == null || s.isEmpty) ? tr.noSubject : s;
 }
 
 String initialsOf(String name) {
@@ -53,6 +54,7 @@ class Avatar extends StatelessWidget {
       listenable: SenderLogos.instance,
       builder: (context, _) => FutureBuilder<SenderLogo?>(
         future: SenderLogos.instance.logoFor(email),
+        initialData: SenderLogos.instance.cachedLogo(email),
         builder: (context, snap) {
           final logo = snap.data;
           if (logo == null) return initials;
@@ -66,6 +68,8 @@ class Avatar extends StatelessWidget {
                 )
               : Image.memory(
                   logo.bytes,
+                  cacheWidth: 128,
+                  gaplessPlayback: true,
                   width: size * 0.62,
                   height: size * 0.62,
                   fit: BoxFit.contain,
@@ -241,7 +245,7 @@ class ErrorPanel extends StatelessWidget {
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 16),
-                FilledButton(onPressed: onRetry, child: const Text('Riprova')),
+                FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
               ],
             ],
           ),

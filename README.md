@@ -1,51 +1,99 @@
 # Mail Smart
 
-Client email in Flutter per account IMAP/SMTP (Gmail, iCloud, Yahoo, Libero, Aruba, domini aziendali…).
-Le funzioni di intelligenza artificiale locale (rilevamento eventi, analisi PDF, Google Calendar) sono in arrivo e nell'app compaiono in grigio con l'etichetta "Coming soon".
+A Flutter email client for IMAP/SMTP accounts: Gmail, iCloud, Yahoo, Libero, Aruba, company domains and so on.
+The app is available in **English** and **Italian**.
 
-## Cosa fa
+The local AI features (event detection, PDF analysis, Google Calendar) are not built yet. They show up greyed out in the app with a "Coming soon" label.
 
-- Accesso con email e password, con ricerca automatica dei server e configurazione manuale come alternativa
-- Più account, da cambiare dalla barra laterale
-- Cartelle del server (Posta in arrivo, Inviati, Bozze, Archivio, Spam, Cestino e cartelle personali)
-- Lista con caricamento progressivo, filtri Tutte / Non lette / Speciali, ricerca sul server
-- Nuove email in tempo reale (IMAP IDLE, oppure controllo periodico)
-- Lettura di email HTML e di testo, link cliccabili, download degli allegati
-- Scrivi, Rispondi, Rispondi a tutti, Inoltra, con allegati
-- Archivia, Elimina, Speciale, Segna come non letto
-- Tema chiaro (palette Taupe) e tema scuro (palette Graphite), oppure quello del sistema
+## Features
 
-Le password stanno nel portachiavi del sistema (`flutter_secure_storage`), le altre impostazioni in `shared_preferences`.
+- Sign in with email and password. Server settings are discovered automatically, and you can enter them by hand instead.
+- Multiple accounts, switched from the sidebar.
+- Server folders: Inbox, Sent, Drafts, Archive, Spam, Trash and your own folders.
+- Message list with infinite scroll, All / Unread / Starred filters and server-side search.
+- New mail arrives in real time through IMAP IDLE, or through periodic polling if the server doesn't support IDLE.
+- Reads HTML and plain-text messages, including inline (`cid:`) images and clickable links.
+- Attachments: image thumbnails, a full-size preview, and saving to disk.
+- Compose, Reply, Reply all and Forward, with attachments.
+- **Recipient suggestions** while you type. They come from people who have written to you or whom you have written to, ranked by how often and how recently.
+- **Sender logos**, like Gmail's: the brand's BIMI logo when it publishes one, otherwise its website icon. Personal addresses (gmail.com, icloud.com…) keep their initials.
+- Archive, Delete, Star, Mark as unread.
+- Light theme (Taupe palette), dark theme (Graphite palette), or follow the system.
+- Language: System, English or Italiano. "System" picks Italian on Italian systems and English everywhere else.
 
-## Avvio
+## Privacy
+
+- Passwords are kept in the system keychain (`flutter_secure_storage`). Other settings and the contact list are kept in `shared_preferences`, on the device only.
+- To find sender logos, the app sends the **sender's domain** (never the full address) to Google services: `dns.google` for the BIMI record and `t2.gstatic.com` for website icons. You can turn this off in Settings → Sender logos.
+
+## Performance
+
+- Opening a message downloads its text and inline images, plus any part up to 512 KB. Larger attachments are fetched only when you open or save them, so a message with a 20 MB PDF opens right away.
+- The last 40 opened messages are kept in memory. Opening the same message twice at once triggers only one download.
+- Message HTML is prepared once per message, not on every redraw.
+- Image thumbnails are decoded at a reduced size. Images over 3 MB are not preloaded.
+- Sender logos are cached per domain, both in memory and across launches for domains that have no logo.
+- Recipient suggestions are built from the contacts history. The full scan of Inbox and Sent runs at most every 12 hours, starts a few seconds after launch, and uses a separate connection.
+
+## Getting started
 
 ```bash
 flutter pub get
-flutter run -d windows   # oppure macos, linux, android, ios
+flutter run -d windows   # or macos, linux, android, ios
 ```
 
-Su **Windows** serve la Modalità sviluppatore, perché i plugin usano collegamenti simbolici:
-`start ms-settings:developers` → attiva "Modalità sviluppatore".
+On **Windows**:
 
-La versione **web** non è supportata: IMAP e SMTP hanno bisogno di connessioni TCP dirette, che il browser non permette.
+- Turn on Developer Mode, because the plugins use symbolic links. Run `start ms-settings:developers` and switch on "Developer Mode".
+- Install Visual Studio with the "Desktop development with C++" workload.
+- If CMake complains that the cache was created in a different directory, run `flutter clean` and then `flutter pub get`.
 
-## Password per le app
+The **web** build is not supported. IMAP and SMTP need direct TCP connections, which browsers don't allow.
 
-Gmail, iCloud e Yahoo non accettano la password normale da client IMAP esterni:
+## App passwords
 
-- **Gmail:** attiva la verifica in due passaggi, poi crea una password su https://myaccount.google.com/apppasswords
-- **iCloud:** account.apple.com → Accesso e sicurezza → Password specifiche per le app
-- **Yahoo:** Sicurezza dell'account → Genera password per app
+Gmail, iCloud and Yahoo reject your normal password from third-party IMAP clients. Create an app password instead:
 
-Outlook.com / Hotmail richiedono l'accesso OAuth di Microsoft, non ancora supportato.
+- **Gmail:** turn on 2-Step Verification, then create a password at https://myaccount.google.com/apppasswords
+- **iCloud:** account.apple.com → Sign-In and Security → App-Specific Passwords
+- **Yahoo:** Account Security → Generate app password
 
-## Struttura
+Outlook.com and Hotmail require Microsoft OAuth sign-in, which is not supported yet.
+
+## Translations
+
+Strings live in ARB files and are compiled with `gen-l10n` (see `l10n.yaml`):
+
+```
+lib/l10n/app_en.arb   English (template)
+lib/l10n/app_it.arb   Italian
+```
+
+To add a language:
+
+1. Copy `app_en.arb` to `app_<code>.arb` and translate it.
+2. Add the locale to `supportedAppLocales` and `AppLanguage` in `lib/l10n/l10n.dart`.
+3. Run `flutter gen-l10n`. `flutter run` also runs it automatically.
+
+## Project structure
 
 ```
 lib/
-  data/account_store.dart   account salvati, password nel portachiavi, ricerca automatica dei server
-  data/mail_service.dart    connessione IMAP/SMTP (enough_mail), cartelle, messaggi, invio
-  screens/                  accesso (setup_screen) e schermata principale (home_screen)
-  widgets/                  barra laterale, lista, lettura, scrittura, impostazioni
-  theme/                    palette chiara/scura (palette.dart) e tema Material (app_theme.dart)
+  data/account_store.dart   saved accounts, passwords in the keychain, server discovery
+  data/mail_service.dart    IMAP/SMTP connection (enough_mail), folders, messages, sending, caching
+  data/contacts.dart        contact history and recipient suggestions
+  data/sender_logos.dart    sender logos (BIMI + website icons) with caching
+  l10n/                     translations (ARB files, generated code, language setting)
+  screens/                  sign-in (setup_screen) and main screen (home_screen)
+  widgets/                  sidebar, message list, reader, composer, settings
+  theme/                    light/dark palettes (palette.dart) and Material theme (app_theme.dart)
+  utils/format.dart         localized dates and file sizes
 ```
+
+## Tests
+
+```bash
+flutter test
+```
+
+The tests cover account storage, the sign-in screen in both languages, the dark theme, suggestion ranking and brand-domain detection.

@@ -32,6 +32,9 @@ class SenderLogos extends ChangeNotifier {
   bool get enabled => _enabled;
 
   final Map<String, Future<SenderLogo?>> _cache = {};
+
+  /// Loghi già scaricati, leggibili in modo sincrono (niente sfarfallio).
+  final Map<String, SenderLogo> _ready = {};
   Set<String> _missing = {};
   HttpClient? _http;
 
@@ -91,10 +94,21 @@ class SenderLogos extends ChangeNotifier {
     return _cache.putIfAbsent(domain, () => _find(domain));
   }
 
+  /// Logo già in memoria per [email], senza attese; null se non c'è ancora.
+  SenderLogo? cachedLogo(String email) {
+    if (!_enabled || kIsWeb) return null;
+    final domain = brandDomain(email);
+    return domain == null ? null : _ready[domain];
+  }
+
   Future<SenderLogo?> _find(String domain) async {
     try {
       final logo = await _bimi(domain) ?? await _favicon(domain);
-      if (logo == null) unawaited(_rememberMissing(domain));
+      if (logo == null) {
+        unawaited(_rememberMissing(domain));
+      } else {
+        _ready[domain] = logo;
+      }
       return logo;
     } catch (e) {
       debugPrint('Logo di $domain non disponibile: $e');

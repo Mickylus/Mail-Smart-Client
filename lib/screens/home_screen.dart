@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
@@ -60,7 +61,7 @@ class _AccountSessionState extends State<_AccountSession> {
     final pwd = await widget.accounts.passwordFor(widget.account);
     if (!mounted) return;
     if (pwd == null) {
-      setState(() => _error = 'Password non trovata per ${widget.account.email}. Rimuovi e aggiungi di nuovo l\'account.');
+      setState(() => _error = context.l10n.passwordMissing(widget.account.email));
       return;
     }
     final service = MailService(widget.account, pwd);
@@ -218,7 +219,7 @@ class _MailHomeState extends State<_MailHome> {
               backgroundColor: c.strong,
               foregroundColor: c.onStrong,
               icon: Icon(Icons.edit_outlined, color: c.accent),
-              label: const Text('Scrivi'),
+              label: Text(context.l10n.compose),
             ),
           ),
           body: SafeArea(
@@ -247,7 +248,7 @@ class _EmptyReader extends StatelessWidget {
           children: [
             Icon(Icons.mark_email_read_outlined, size: 48, color: c.border),
             const SizedBox(height: 12),
-            Text('Seleziona un messaggio', style: headingFont(fontSize: 18, color: c.textMuted)),
+            Text(context.l10n.selectMessage, style: headingFont(fontSize: 18, color: c.textMuted)),
           ],
         ),
       ),

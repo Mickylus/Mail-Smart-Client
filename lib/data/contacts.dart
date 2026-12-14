@@ -87,6 +87,8 @@ class ContactStore {
     }
   }
 
+  static final _spaces = RegExp(r'\s+');
+  static final _emailSeparators = RegExp(r'[.@_\-+]');
   static final _automated = RegExp(
     r'(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce|notifications?@|noreply)',
     caseSensitive: false,
@@ -135,8 +137,8 @@ class ContactStore {
       int rank;
       if (email.startsWith(q) || name.startsWith(q)) {
         rank = 0;
-      } else if (name.split(RegExp(r'\s+')).any((w) => w.startsWith(q)) ||
-          email.split(RegExp(r'[.@_\-+]')).any((w) => w.startsWith(q))) {
+      } else if (name.split(_spaces).any((w) => w.startsWith(q)) ||
+          email.split(_emailSeparators).any((w) => w.startsWith(q))) {
         rank = 1;
       } else if (email.contains(q) || name.contains(q)) {
         rank = 2;

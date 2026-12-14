@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/contacts.dart';
 import '../data/mail_service.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
@@ -39,7 +40,7 @@ Future<bool> openCompose(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => Scaffold(body: SafeArea(child: view))),
     );
   }
-  if (sent == true && context.mounted) showInfo(context, 'Messaggio inviato');
+  if (sent == true && context.mounted) showInfo(context, context.l10n.messageSent);
   return sent == true;
 }
 
@@ -97,20 +98,21 @@ class _ComposeViewState extends State<ComposeView> {
         final date = o.decodeDate();
         final who = senderLabel(o);
         final header = date == null
-            ? '$who ha scritto:'
-            : 'Il ${formatDayLong(date)} alle ${formatTime(date)}, $who ha scritto:';
+            ? tr.replyHeaderNoDate(who)
+            : tr.replyHeader(formatDayLong(date), formatTime(date), who);
         final quoted = plainTextOf(o).split('\n').map((l) => '> $l').join('\n');
         _body.text = '\n\n$header\n$quoted';
       case ComposeMode.forward:
         final b = MessageBuilder.prepareForwardMessage(o, from: me, quoteMessage: false);
         _subject.text = b.subject ?? '';
         final date = o.decodeDate();
+        final t = tr;
         _body.text =
-            '\n\n---------- Messaggio inoltrato ----------\n'
-            'Da: ${addressesLabel(o.from)}\n'
-            '${date == null ? '' : 'Data: ${formatDayLong(date)}, ${formatTime(date)}\n'}'
-            'Oggetto: ${subjectLabel(o)}\n'
-            'A: ${addressesLabel(o.to)}\n\n'
+            '\n\n${t.forwardHeader}\n'
+            '${t.fromLabel}: ${addressesLabel(o.from)}\n'
+            '${date == null ? '' : '${t.dateLabel}: ${formatDayLong(date)}, ${formatTime(date)}\n'}'
+            '${t.subjectLabel}: ${subjectLabel(o)}\n'
+            '${t.toLabel}: ${addressesLabel(o.to)}\n\n'
             '${plainTextOf(o)}';
       case ComposeMode.newMessage:
         break;
@@ -137,7 +139,7 @@ class _ComposeViewState extends State<ComposeView> {
       final name = m?.group(1)?.trim().replaceAll('"', '');
       final email = (m?.group(2) ?? t).trim();
       if (!_emailRe.hasMatch(email)) {
-        throw MailError('Indirizzo non valido: $t');
+        throw MailError(context.l10n.invalidAddress(t));
       }
       out.add(MailAddress((name == null || name.isEmpty) ? null : name, email));
     }
@@ -156,7 +158,7 @@ class _ComposeViewState extends State<ComposeView> {
     setState(() => _error = null);
     try {
       final to = _parse(_to.text);
-      if (to.isEmpty) throw MailError('Inserisci almeno un destinatario.');
+      if (to.isEmpty) throw MailError(context.l10n.needRecipient);
       final msg = OutgoingMessage(
         to: to,
         cc: _parse(_cc.text),
@@ -171,10 +173,10 @@ class _ComposeViewState extends State<ComposeView> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Inviare senza oggetto?'),
+            title: Text(context.l10n.sendWithoutSubject),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Invia')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.cancel)),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.send)),
             ],
           ),
         );
@@ -197,11 +199,11 @@ class _ComposeViewState extends State<ComposeView> {
       final discard = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Eliminare il messaggio?'),
-          content: const Text('Il testo che hai scritto andrà perso.'),
+          title: Text(context.l10n.discardTitle),
+          content: Text(context.l10n.discardBody),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Continua a scrivere')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Elimina')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.keepWriting)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.discard)),
           ],
         ),
       );
@@ -214,9 +216,9 @@ class _ComposeViewState extends State<ComposeView> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final title = switch (widget.mode) {
-      ComposeMode.newMessage => 'Nuovo messaggio',
-      ComposeMode.reply || ComposeMode.replyAll => 'Rispondi',
-      ComposeMode.forward => 'Inoltra',
+      ComposeMode.newMessage => context.l10n.newMessage,
+      ComposeMode.reply || ComposeMode.replyAll => context.l10n.reply,
+      ComposeMode.forward => context.l10n.forward,
     };
     return ColoredBox(
       color: c.surface,
@@ -231,7 +233,7 @@ class _ComposeViewState extends State<ComposeView> {
                   child: Text(title, style: headingFont(fontSize: 17, color: c.sidebarText)),
                 ),
                 IconButton(
-                  tooltip: 'Chiudi',
+                  tooltip: context.l10n.close,
                   onPressed: _sending ? null : _close,
                   icon: Icon(Icons.close_rounded, color: c.sidebarText),
                 ),
@@ -239,20 +241,20 @@ class _ComposeViewState extends State<ComposeView> {
             ),
           ),
           _RecipientField(
-            label: 'A',
+            label: context.l10n.toLabel,
             controller: _to,
             contacts: widget.service.contacts,
-            hint: 'Nome o indirizzo email',
+            hint: context.l10n.recipientHint,
             autofocus: widget.mode == ComposeMode.newMessage || widget.mode == ComposeMode.forward,
             trailing: _showCc
                 ? null
-                : TextButton(onPressed: () => setState(() => _showCc = true), child: const Text('Cc / Ccn')),
+                : TextButton(onPressed: () => setState(() => _showCc = true), child: Text(context.l10n.ccBcc)),
           ),
           if (_showCc) ...[
-            _RecipientField(label: 'Cc', controller: _cc, contacts: widget.service.contacts),
-            _RecipientField(label: 'Ccn', controller: _bcc, contacts: widget.service.contacts),
+            _RecipientField(label: context.l10n.ccLabel, controller: _cc, contacts: widget.service.contacts),
+            _RecipientField(label: context.l10n.bccLabel, controller: _bcc, contacts: widget.service.contacts),
           ],
-          _Field(label: 'Oggetto', controller: _subject),
+          _Field(label: context.l10n.subjectLabel, controller: _subject),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
@@ -264,8 +266,8 @@ class _ComposeViewState extends State<ComposeView> {
                 textAlignVertical: TextAlignVertical.top,
                 keyboardType: TextInputType.multiline,
                 style: TextStyle(fontSize: 15, height: 1.5, color: c.text),
-                decoration: const InputDecoration(
-                  hintText: 'Scrivi il tuo messaggio…',
+                decoration: InputDecoration(
+                  hintText: context.l10n.bodyHint,
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -310,12 +312,12 @@ class _ComposeViewState extends State<ComposeView> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Allega file',
+                  tooltip: context.l10n.attachFile,
                   onPressed: _sending ? null : _attach,
                   icon: const Icon(Icons.attach_file_rounded),
                 ),
-                const Tooltip(
-                  message: 'Funzione IA in arrivo',
+                Tooltip(
+                  message: context.l10n.aiComingSoonTooltip,
                   child: Padding(
                     padding: EdgeInsets.only(left: 4),
                     child: Row(
@@ -338,7 +340,7 @@ class _ComposeViewState extends State<ComposeView> {
                           child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
                         )
                       : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(_sending ? 'Invio…' : 'Invia'),
+                  label: Text(_sending ? context.l10n.sending : context.l10n.send),
                 ),
               ],
             ),
@@ -531,8 +533,7 @@ class _RecipientFieldState extends State<_RecipientField> {
                                       ),
                                       if (contact.sent > 0)
                                         Tooltip(
-                                          message: 'Gli hai scritto ${contact.sent} '
-                                              '${contact.sent == 1 ? 'volta' : 'volte'}',
+                                          message: context.l10n.wroteToTimes(contact.sent),
                                           child: Icon(Icons.north_east_rounded, size: 14, color: c.textMuted),
                                         ),
                                     ],

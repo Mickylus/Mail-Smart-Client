@@ -1,0 +1,511 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get compose => 'Scrivi';
+
+  @override
+  String get settings => 'Impostazioni';
+
+  @override
+  String get close => 'Chiudi';
+
+  @override
+  String get cancel => 'Annulla';
+
+  @override
+  String get retry => 'Riprova';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get aiComingSoonTooltip => 'Funzione IA in arrivo';
+
+  @override
+  String get unknownSender => '(sconosciuto)';
+
+  @override
+  String get noSubject => '(nessun oggetto)';
+
+  @override
+  String get yesterday => 'Ieri';
+
+  @override
+  String passwordMissing(String email) {
+    return 'Password non trovata per $email. Rimuovi e aggiungi di nuovo l\'account.';
+  }
+
+  @override
+  String get selectMessage => 'Seleziona un messaggio';
+
+  @override
+  String get setupHintGmail =>
+      'Gmail: attiva la verifica in due passaggi e crea una \"password per le app\" da myaccount.google.com/apppasswords. Usa quella qui sotto.';
+
+  @override
+  String get setupHintICloud =>
+      'iCloud: genera una \"password specifica per app\" da account.apple.com.';
+
+  @override
+  String get setupHintYahoo =>
+      'Yahoo: genera una \"password per app\" dalle impostazioni di sicurezza dell\'account.';
+
+  @override
+  String get setupHintOutlook =>
+      'Outlook.com richiede l\'accesso OAuth di Microsoft, non ancora supportato: con la sola password il login potrebbe essere rifiutato.';
+
+  @override
+  String get setupDiscovering => 'Cerco i server di posta…';
+
+  @override
+  String get setupDiscoveryFailed =>
+      'Non ho trovato i server per questo indirizzo. Inseriscili a mano (li trovi nelle istruzioni del tuo provider).';
+
+  @override
+  String setupSigningIn(String host) {
+    return 'Accesso a $host…';
+  }
+
+  @override
+  String get addAccount => 'Aggiungi account';
+
+  @override
+  String get setupTitle => 'Collega la tua email';
+
+  @override
+  String get setupSubtitle =>
+      'Funziona con qualsiasi account IMAP/SMTP: Gmail, iCloud, Yahoo, Libero, Aruba, il dominio della tua azienda…';
+
+  @override
+  String get yourName => 'Il tuo nome';
+
+  @override
+  String get yourNameHint => 'Come ti vedranno i destinatari';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get emailInvalid => 'Inserisci un indirizzo email valido';
+
+  @override
+  String get passwordLabel => 'Password (o password per le app)';
+
+  @override
+  String get showPassword => 'Mostra password';
+
+  @override
+  String get hidePassword => 'Nascondi password';
+
+  @override
+  String get passwordRequired => 'Inserisci la password';
+
+  @override
+  String get manualSetup => 'Configurazione manuale dei server';
+
+  @override
+  String get pleaseWait => 'Attendi…';
+
+  @override
+  String get signIn => 'Accedi';
+
+  @override
+  String get passwordStaysLocal =>
+      'La password resta su questo dispositivo, nel portachiavi del sistema.';
+
+  @override
+  String get required => 'Obbligatorio';
+
+  @override
+  String get invalidPort => 'Porta non valida';
+
+  @override
+  String get server => 'Server';
+
+  @override
+  String get port => 'Porta';
+
+  @override
+  String get security => 'Sicurezza';
+
+  @override
+  String get securityNone => 'Nessuna';
+
+  @override
+  String get usernameIfDifferent => 'Nome utente (se diverso dall\'email)';
+
+  @override
+  String get incomingServer => 'Posta in arrivo (IMAP)';
+
+  @override
+  String get outgoingServer => 'Posta in uscita (SMTP)';
+
+  @override
+  String get connecting => 'Connessione in corso…';
+
+  @override
+  String get sectionSmart => 'Smart';
+
+  @override
+  String get sectionAccounts => 'Account';
+
+  @override
+  String get detectedEvents => 'Eventi rilevati';
+
+  @override
+  String get aiSummaries => 'Riassunti IA';
+
+  @override
+  String get statusConnected => 'Connesso';
+
+  @override
+  String get statusConnecting => 'Connessione…';
+
+  @override
+  String get statusOffline => 'Non connesso';
+
+  @override
+  String get localAi => 'IA locale';
+
+  @override
+  String get mailboxInbox => 'Posta in arrivo';
+
+  @override
+  String get mailboxSent => 'Inviati';
+
+  @override
+  String get mailboxDrafts => 'Bozze';
+
+  @override
+  String get mailboxTrash => 'Cestino';
+
+  @override
+  String get mailboxSpam => 'Spam';
+
+  @override
+  String get mailboxArchive => 'Archivio';
+
+  @override
+  String get mailboxStarred => 'Speciali';
+
+  @override
+  String get mailboxAll => 'Tutti i messaggi';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get refresh => 'Aggiorna';
+
+  @override
+  String get searchHint => 'Cerca nella cartella…';
+
+  @override
+  String get clearSearch => 'Annulla ricerca';
+
+  @override
+  String get searchResults => 'Risultati';
+
+  @override
+  String get mailFallbackTitle => 'Posta';
+
+  @override
+  String unreadCount(int count) {
+    return '$count non lette';
+  }
+
+  @override
+  String get filterAll => 'Tutte';
+
+  @override
+  String get filterUnread => 'Non lette';
+
+  @override
+  String get filterStarred => 'Speciali';
+
+  @override
+  String get filterWithEvents => 'Con eventi';
+
+  @override
+  String get connectionError => 'Errore di connessione.';
+
+  @override
+  String noResults(String query) {
+    return 'Nessun risultato per \"$query\".';
+  }
+
+  @override
+  String get folderEmpty => 'Questa cartella è vuota.';
+
+  @override
+  String get noFilterResults =>
+      'Nessun messaggio con questo filtro\ntra quelli caricati.';
+
+  @override
+  String get loadMore => 'Carica altri';
+
+  @override
+  String get reply => 'Rispondi';
+
+  @override
+  String get replyAll => 'Rispondi a tutti';
+
+  @override
+  String get forward => 'Inoltra';
+
+  @override
+  String get markUnread => 'Segna come non letto';
+
+  @override
+  String get markedUnread => 'Segnato come non letto';
+
+  @override
+  String get addStar => 'Aggiungi a Speciali';
+
+  @override
+  String get removeStar => 'Rimuovi da Speciali';
+
+  @override
+  String get archive => 'Archivia';
+
+  @override
+  String get archived => 'Archiviato';
+
+  @override
+  String get delete => 'Elimina';
+
+  @override
+  String get deleted => 'Eliminato';
+
+  @override
+  String messageDownloadFailed(String error) {
+    return 'Impossibile scaricare il messaggio.\n$error';
+  }
+
+  @override
+  String toLine(String list) {
+    return 'A: $list';
+  }
+
+  @override
+  String ccLine(String list) {
+    return 'Cc: $list';
+  }
+
+  @override
+  String get aiEventsTitle => 'Eventi rilevati dall\'IA locale';
+
+  @override
+  String get aiEventsBody =>
+      'Presto Mail Smart troverà date e appuntamenti in questa email e nei PDF allegati, per aggiungerli al calendario con un clic.';
+
+  @override
+  String get noBody => '(messaggio senza testo)';
+
+  @override
+  String savedTo(String path) {
+    return 'Salvato in $path';
+  }
+
+  @override
+  String get save => 'Salva';
+
+  @override
+  String get imageUnsupported =>
+      'Formato immagine non supportato. Salvala per aprirla.';
+
+  @override
+  String get saveAttachment => 'Salva allegato';
+
+  @override
+  String get clickToView => 'clic per vedere';
+
+  @override
+  String get imageFallbackName => 'immagine';
+
+  @override
+  String get attachmentFallbackName => 'allegato';
+
+  @override
+  String get messageSent => 'Messaggio inviato';
+
+  @override
+  String invalidAddress(String address) {
+    return 'Indirizzo non valido: $address';
+  }
+
+  @override
+  String get needRecipient => 'Inserisci almeno un destinatario.';
+
+  @override
+  String get sendWithoutSubject => 'Inviare senza oggetto?';
+
+  @override
+  String get send => 'Invia';
+
+  @override
+  String get discardTitle => 'Eliminare il messaggio?';
+
+  @override
+  String get discardBody => 'Il testo che hai scritto andrà perso.';
+
+  @override
+  String get keepWriting => 'Continua a scrivere';
+
+  @override
+  String get discard => 'Elimina';
+
+  @override
+  String get newMessage => 'Nuovo messaggio';
+
+  @override
+  String get recipientHint => 'Nome o indirizzo email';
+
+  @override
+  String get ccBcc => 'Cc / Ccn';
+
+  @override
+  String get toLabel => 'A';
+
+  @override
+  String get ccLabel => 'Cc';
+
+  @override
+  String get bccLabel => 'Ccn';
+
+  @override
+  String get subjectLabel => 'Oggetto';
+
+  @override
+  String get fromLabel => 'Da';
+
+  @override
+  String get dateLabel => 'Data';
+
+  @override
+  String get bodyHint => 'Scrivi il tuo messaggio…';
+
+  @override
+  String get attachFile => 'Allega file';
+
+  @override
+  String get sending => 'Invio…';
+
+  @override
+  String wroteToTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Gli hai scritto $count volte',
+      one: 'Gli hai scritto una volta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String replyHeader(String date, String time, String name) {
+    return 'Il $date alle $time, $name ha scritto:';
+  }
+
+  @override
+  String replyHeaderNoDate(String name) {
+    return '$name ha scritto:';
+  }
+
+  @override
+  String get forwardHeader => '---------- Messaggio inoltrato ----------';
+
+  @override
+  String get appearance => 'Aspetto';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Chiaro';
+
+  @override
+  String get themeDark => 'Scuro';
+
+  @override
+  String get language => 'Lingua';
+
+  @override
+  String get senderLogos => 'Loghi dei mittenti';
+
+  @override
+  String get senderLogosBody =>
+      'Come in Gmail: logo ufficiale (BIMI) o icona del sito. Il dominio del mittente viene inviato ai servizi di Google.';
+
+  @override
+  String get removeAccount => 'Rimuovi account';
+
+  @override
+  String removeAccountTitle(String email) {
+    return 'Rimuovere $email?';
+  }
+
+  @override
+  String get removeAccountBody =>
+      'L\'account viene scollegato da Mail Smart e la password cancellata da questo dispositivo. Le email restano sul server.';
+
+  @override
+  String get remove => 'Rimuovi';
+
+  @override
+  String get localAiTitle => 'Intelligenza artificiale locale';
+
+  @override
+  String get localAiBody =>
+      'Un modello Llama che gira sul tuo dispositivo: le email non lasciano mai il computer.';
+
+  @override
+  String get aiDetectEvents => 'Rileva eventi e scadenze nelle email';
+
+  @override
+  String get aiAnalyzePdfs => 'Analizza i PDF allegati';
+
+  @override
+  String get aiGoogleCalendar => 'Collega Google Calendar';
+
+  @override
+  String errAttachmentDownload(String error) {
+    return 'Download dell\'allegato non riuscito: $error';
+  }
+
+  @override
+  String get errAttachmentEmpty =>
+      'Il server non ha restituito il contenuto dell\'allegato.';
+
+  @override
+  String get errNoArchive => 'Questo account non ha una cartella Archivio.';
+
+  @override
+  String get errNotConnected => 'Non connesso al server.';
+
+  @override
+  String errSendFailed(String error) {
+    return 'Invio non riuscito: $error';
+  }
+
+  @override
+  String get errAuth =>
+      'Email o password non corretti. Con Gmail, iCloud e Yahoo serve una \"password per le app\", non la password normale.';
+
+  @override
+  String get errUnreachable =>
+      'Impossibile raggiungere il server. Controlla la connessione e l\'indirizzo del server.';
+
+  @override
+  String get errTimeout =>
+      'Il server non risponde (timeout). Riprova tra poco.';
+}

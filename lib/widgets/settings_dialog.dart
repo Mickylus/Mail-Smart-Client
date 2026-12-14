@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/sender_logos.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'common.dart';
@@ -34,7 +35,12 @@ class _SettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return ListenableBuilder(
-      listenable: Listenable.merge([ThemeController.instance, SenderLogos.instance, accounts]),
+      listenable: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+        SenderLogos.instance,
+        accounts,
+      ]),
       builder: (context, _) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -47,10 +53,10 @@ class _SettingsView extends StatelessWidget {
                 Icon(Icons.settings_outlined, color: c.accent),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text('Impostazioni', style: headingFont(fontSize: 18, color: c.sidebarText)),
+                  child: Text(context.l10n.settings, style: headingFont(fontSize: 18, color: c.sidebarText)),
                 ),
                 IconButton(
-                  tooltip: 'Chiudi',
+                  tooltip: context.l10n.close,
                   onPressed: () => Navigator.of(context).pop(),
                   icon: Icon(Icons.close_rounded, color: c.sidebarText),
                 ),
@@ -63,14 +69,14 @@ class _SettingsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Title('Aspetto'),
+                  _Title(context.l10n.appearance),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      for (final (mode, label) in const [
-                        (ThemeMode.system, 'Sistema'),
-                        (ThemeMode.light, 'Chiaro'),
-                        (ThemeMode.dark, 'Scuro'),
+                      for (final (mode, label) in [
+                        (ThemeMode.system, context.l10n.themeSystem),
+                        (ThemeMode.light, context.l10n.themeLight),
+                        (ThemeMode.dark, context.l10n.themeDark),
                       ]) ...[
                         Expanded(
                           child: _ThemeOption(
@@ -83,20 +89,32 @@ class _SettingsView extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+                  _Title(context.l10n.language),
+                  const SizedBox(height: 12),
+                  SegmentedButton<AppLanguage>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: AppLanguage.system, label: Text(context.l10n.themeSystem)),
+                      const ButtonSegment(value: AppLanguage.it, label: Text('Italiano')),
+                      const ButtonSegment(value: AppLanguage.en, label: Text('English')),
+                    ],
+                    selected: {LocaleController.instance.language},
+                    onSelectionChanged: (s) => LocaleController.instance.setLanguage(s.first),
+                  ),
+                  const SizedBox(height: 16),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: SenderLogos.instance.enabled,
                     onChanged: SenderLogos.instance.setEnabled,
-                    title: Text('Loghi dei mittenti', style: TextStyle(color: c.text)),
+                    title: Text(context.l10n.senderLogos, style: TextStyle(color: c.text)),
                     subtitle: Text(
-                      'Come in Gmail: logo ufficiale (BIMI) o icona del sito. '
-                      'Il dominio del mittente viene inviato ai servizi di Google.',
+                      context.l10n.senderLogosBody,
                       style: TextStyle(color: c.textMuted, fontSize: 12),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _Title('Account'),
+                  _Title(context.l10n.sectionAccounts),
                   const SizedBox(height: 8),
                   for (final a in accounts.accounts)
                     ListTile(
@@ -108,7 +126,7 @@ class _SettingsView extends StatelessWidget {
                         style: TextStyle(color: c.textMuted, fontSize: 12),
                       ),
                       trailing: IconButton(
-                        tooltip: 'Rimuovi account',
+                        tooltip: context.l10n.removeAccount,
                         icon: const Icon(Icons.logout_rounded),
                         onPressed: () => _confirmRemove(context, a),
                       ),
@@ -121,27 +139,27 @@ class _SettingsView extends StatelessWidget {
                         onAddAccount();
                       },
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Aggiungi account'),
+                      label: Text(context.l10n.addAccount),
                     ),
                   ),
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      _Title('Intelligenza artificiale locale', muted: true),
+                      _Title(context.l10n.localAiTitle, muted: true),
                       const SizedBox(width: 8),
                       const ComingSoonBadge(),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Un modello Llama che gira sul tuo dispositivo: le email non lasciano mai il computer.',
+                    context.l10n.localAiBody,
                     style: TextStyle(color: c.textMuted, fontSize: 13, height: 1.4),
                   ),
                   const SizedBox(height: 8),
-                  for (final label in const [
-                    'Rileva eventi e scadenze nelle email',
-                    'Analizza i PDF allegati',
-                    'Collega Google Calendar',
+                  for (final label in [
+                    context.l10n.aiDetectEvents,
+                    context.l10n.aiAnalyzePdfs,
+                    context.l10n.aiGoogleCalendar,
                   ])
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -162,14 +180,11 @@ class _SettingsView extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Rimuovere ${a.email}?'),
-        content: const Text(
-          'L\'account viene scollegato da Mail Smart e la password cancellata '
-          'da questo dispositivo. Le email restano sul server.',
-        ),
+        title: Text(context.l10n.removeAccountTitle(a.email)),
+        content: Text(context.l10n.removeAccountBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Rimuovi')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.remove)),
         ],
       ),
     );

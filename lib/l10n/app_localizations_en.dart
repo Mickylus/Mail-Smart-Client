@@ -1,0 +1,510 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get compose => 'Compose';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get aiComingSoonTooltip => 'AI feature coming soon';
+
+  @override
+  String get unknownSender => '(unknown)';
+
+  @override
+  String get noSubject => '(no subject)';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String passwordMissing(String email) {
+    return 'Password not found for $email. Remove the account and add it again.';
+  }
+
+  @override
+  String get selectMessage => 'Select a message';
+
+  @override
+  String get setupHintGmail =>
+      'Gmail: turn on 2-Step Verification and create an \"app password\" at myaccount.google.com/apppasswords. Use it below.';
+
+  @override
+  String get setupHintICloud =>
+      'iCloud: generate an \"app-specific password\" at account.apple.com.';
+
+  @override
+  String get setupHintYahoo =>
+      'Yahoo: generate an \"app password\" in your account security settings.';
+
+  @override
+  String get setupHintOutlook =>
+      'Outlook.com requires Microsoft OAuth sign-in, which isn\'t supported yet: signing in with just a password may be refused.';
+
+  @override
+  String get setupDiscovering => 'Looking for mail servers…';
+
+  @override
+  String get setupDiscoveryFailed =>
+      'Couldn\'t find the servers for this address. Enter them manually (your provider\'s help pages list them).';
+
+  @override
+  String setupSigningIn(String host) {
+    return 'Signing in to $host…';
+  }
+
+  @override
+  String get addAccount => 'Add account';
+
+  @override
+  String get setupTitle => 'Connect your email';
+
+  @override
+  String get setupSubtitle =>
+      'Works with any IMAP/SMTP account: Gmail, iCloud, Yahoo, Libero, Aruba, your company domain…';
+
+  @override
+  String get yourName => 'Your name';
+
+  @override
+  String get yourNameHint => 'How recipients will see you';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get emailInvalid => 'Enter a valid email address';
+
+  @override
+  String get passwordLabel => 'Password (or app password)';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get passwordRequired => 'Enter your password';
+
+  @override
+  String get manualSetup => 'Manual server settings';
+
+  @override
+  String get pleaseWait => 'Please wait…';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get passwordStaysLocal =>
+      'Your password stays on this device, in the system keychain.';
+
+  @override
+  String get required => 'Required';
+
+  @override
+  String get invalidPort => 'Invalid port';
+
+  @override
+  String get server => 'Server';
+
+  @override
+  String get port => 'Port';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get securityNone => 'None';
+
+  @override
+  String get usernameIfDifferent => 'Username (if different from the email)';
+
+  @override
+  String get incomingServer => 'Incoming mail (IMAP)';
+
+  @override
+  String get outgoingServer => 'Outgoing mail (SMTP)';
+
+  @override
+  String get connecting => 'Connecting…';
+
+  @override
+  String get sectionSmart => 'Smart';
+
+  @override
+  String get sectionAccounts => 'Accounts';
+
+  @override
+  String get detectedEvents => 'Detected events';
+
+  @override
+  String get aiSummaries => 'AI summaries';
+
+  @override
+  String get statusConnected => 'Connected';
+
+  @override
+  String get statusConnecting => 'Connecting…';
+
+  @override
+  String get statusOffline => 'Not connected';
+
+  @override
+  String get localAi => 'Local AI';
+
+  @override
+  String get mailboxInbox => 'Inbox';
+
+  @override
+  String get mailboxSent => 'Sent';
+
+  @override
+  String get mailboxDrafts => 'Drafts';
+
+  @override
+  String get mailboxTrash => 'Trash';
+
+  @override
+  String get mailboxSpam => 'Spam';
+
+  @override
+  String get mailboxArchive => 'Archive';
+
+  @override
+  String get mailboxStarred => 'Starred';
+
+  @override
+  String get mailboxAll => 'All mail';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get searchHint => 'Search this folder…';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get searchResults => 'Results';
+
+  @override
+  String get mailFallbackTitle => 'Mail';
+
+  @override
+  String unreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterUnread => 'Unread';
+
+  @override
+  String get filterStarred => 'Starred';
+
+  @override
+  String get filterWithEvents => 'With events';
+
+  @override
+  String get connectionError => 'Connection error.';
+
+  @override
+  String noResults(String query) {
+    return 'No results for \"$query\".';
+  }
+
+  @override
+  String get folderEmpty => 'This folder is empty.';
+
+  @override
+  String get noFilterResults => 'No loaded messages\nmatch this filter.';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get reply => 'Reply';
+
+  @override
+  String get replyAll => 'Reply all';
+
+  @override
+  String get forward => 'Forward';
+
+  @override
+  String get markUnread => 'Mark as unread';
+
+  @override
+  String get markedUnread => 'Marked as unread';
+
+  @override
+  String get addStar => 'Add to Starred';
+
+  @override
+  String get removeStar => 'Remove from Starred';
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String get archived => 'Archived';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleted => 'Deleted';
+
+  @override
+  String messageDownloadFailed(String error) {
+    return 'Couldn\'t download the message.\n$error';
+  }
+
+  @override
+  String toLine(String list) {
+    return 'To: $list';
+  }
+
+  @override
+  String ccLine(String list) {
+    return 'Cc: $list';
+  }
+
+  @override
+  String get aiEventsTitle => 'Events detected by local AI';
+
+  @override
+  String get aiEventsBody =>
+      'Soon Mail Smart will find dates and appointments in this email and in attached PDFs, so you can add them to your calendar in one click.';
+
+  @override
+  String get noBody => '(this message has no text)';
+
+  @override
+  String savedTo(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get imageUnsupported =>
+      'Unsupported image format. Save it to open it.';
+
+  @override
+  String get saveAttachment => 'Save attachment';
+
+  @override
+  String get clickToView => 'click to view';
+
+  @override
+  String get imageFallbackName => 'image';
+
+  @override
+  String get attachmentFallbackName => 'attachment';
+
+  @override
+  String get messageSent => 'Message sent';
+
+  @override
+  String invalidAddress(String address) {
+    return 'Invalid address: $address';
+  }
+
+  @override
+  String get needRecipient => 'Add at least one recipient.';
+
+  @override
+  String get sendWithoutSubject => 'Send without a subject?';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get discardTitle => 'Discard this message?';
+
+  @override
+  String get discardBody => 'What you\'ve written will be lost.';
+
+  @override
+  String get keepWriting => 'Keep writing';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get newMessage => 'New message';
+
+  @override
+  String get recipientHint => 'Name or email address';
+
+  @override
+  String get ccBcc => 'Cc / Bcc';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String get ccLabel => 'Cc';
+
+  @override
+  String get bccLabel => 'Bcc';
+
+  @override
+  String get subjectLabel => 'Subject';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get dateLabel => 'Date';
+
+  @override
+  String get bodyHint => 'Write your message…';
+
+  @override
+  String get attachFile => 'Attach file';
+
+  @override
+  String get sending => 'Sending…';
+
+  @override
+  String wroteToTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You wrote to them $count times',
+      one: 'You wrote to them once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String replyHeader(String date, String time, String name) {
+    return 'On $date at $time, $name wrote:';
+  }
+
+  @override
+  String replyHeaderNoDate(String name) {
+    return '$name wrote:';
+  }
+
+  @override
+  String get forwardHeader => '---------- Forwarded message ----------';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get senderLogos => 'Sender logos';
+
+  @override
+  String get senderLogosBody =>
+      'Like Gmail: official logo (BIMI) or the website icon. The sender\'s domain is sent to Google\'s services.';
+
+  @override
+  String get removeAccount => 'Remove account';
+
+  @override
+  String removeAccountTitle(String email) {
+    return 'Remove $email?';
+  }
+
+  @override
+  String get removeAccountBody =>
+      'The account is disconnected from Mail Smart and its password deleted from this device. Your emails stay on the server.';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get localAiTitle => 'Local artificial intelligence';
+
+  @override
+  String get localAiBody =>
+      'A Llama model running on your device: your emails never leave your computer.';
+
+  @override
+  String get aiDetectEvents => 'Detect events and deadlines in emails';
+
+  @override
+  String get aiAnalyzePdfs => 'Analyze attached PDFs';
+
+  @override
+  String get aiGoogleCalendar => 'Connect Google Calendar';
+
+  @override
+  String errAttachmentDownload(String error) {
+    return 'Couldn\'t download the attachment: $error';
+  }
+
+  @override
+  String get errAttachmentEmpty =>
+      'The server didn\'t return the attachment\'s content.';
+
+  @override
+  String get errNoArchive => 'This account has no Archive folder.';
+
+  @override
+  String get errNotConnected => 'Not connected to the server.';
+
+  @override
+  String errSendFailed(String error) {
+    return 'Sending failed: $error';
+  }
+
+  @override
+  String get errAuth =>
+      'Wrong email or password. Gmail, iCloud and Yahoo require an \"app password\", not your regular password.';
+
+  @override
+  String get errUnreachable =>
+      'Can\'t reach the server. Check your connection and the server address.';
+
+  @override
+  String get errTimeout =>
+      'The server isn\'t responding (timeout). Try again shortly.';
+}
