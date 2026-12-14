@@ -19,9 +19,7 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - **Sender logos**, like Gmail's: the brand's BIMI logo when it publishes one, otherwise its website icon. Personal addresses (gmail.com, icloud.com…) keep their initials.
 - Archive, Delete, Star, Mark as unread.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with the "Move to" button. "Move to → New category…" creates the category and moves the message in one step.
-- Two styles, picked from a dropdown in Settings → Appearance. Each has a light and a dark variant:
-  - **Classic:** Taupe + Ochre (light) and Graphite + Ochre (dark), Space Grotesk and Inter fonts.
-  - **Primer:** blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tighter corners.
+- **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
 - Light theme, dark theme, or follow the system.
 - Language: System, English or Italiano. "System" picks Italian on Italian systems and English everywhere else.
 

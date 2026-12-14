@@ -869,36 +869,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
-  /// No description provided for @styleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Style'**
-  String get styleLabel;
-
-  /// No description provided for @styleClassic.
-  ///
-  /// In en, this message translates to:
-  /// **'Classic'**
-  String get styleClassic;
-
-  /// No description provided for @styleClassicHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Taupe & Graphite'**
-  String get styleClassicHint;
-
-  /// No description provided for @stylePrimer.
-  ///
-  /// In en, this message translates to:
-  /// **'Primer'**
-  String get stylePrimer;
-
-  /// No description provided for @stylePrimerHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Blue & green, Mona Sans'**
-  String get stylePrimerHint;
-
   /// No description provided for @language.
   ///
   /// In en, this message translates to:

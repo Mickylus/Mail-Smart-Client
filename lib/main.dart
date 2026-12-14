@@ -22,10 +22,8 @@ Future<void> main() async {
 
 /// I temi si costruiscono una volta sola (GoogleFonts e ColorScheme
 /// sono costosi da ricreare a ogni rebuild).
-/// Cache per stile; il secondo stile si costruisce solo se viene scelto.
-final _themes = <(AppStyle, Brightness), ThemeData>{};
-ThemeData _themeFor(AppStyle style, Brightness b) =>
-    _themes[(style, b)] ??= buildAppTheme(b, style: style);
+final _lightTheme = buildAppTheme(Brightness.light);
+final _darkTheme = buildAppTheme(Brightness.dark);
 
 class MailSmartApp extends StatelessWidget {
   const MailSmartApp({super.key, required this.accounts});
@@ -42,8 +40,8 @@ class MailSmartApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Mail Smart',
         debugShowCheckedModeBanner: false,
-        theme: _themeFor(ThemeController.instance.style, Brightness.light),
-        darkTheme: _themeFor(ThemeController.instance.style, Brightness.dark),
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
         themeMode: ThemeController.instance.mode,
         locale: LocaleController.instance.locale,
         supportedLocales: supportedAppLocales,

@@ -74,58 +74,6 @@ class _SettingsView extends StatelessWidget {
                 children: [
                   _Title(context.l10n.appearance),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<AppStyle>(
-                    initialValue: ThemeController.instance.style,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.styleLabel,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    items: [
-                      for (final (style, name, hint) in [
-                        (
-                          AppStyle.classic,
-                          context.l10n.styleClassic,
-                          context.l10n.styleClassicHint,
-                        ),
-                        (
-                          AppStyle.primer,
-                          context.l10n.stylePrimer,
-                          context.l10n.stylePrimerHint,
-                        ),
-                      ])
-                        DropdownMenuItem(
-                          value: style,
-                          child: Row(
-                            children: [
-                              _StyleSwatch(style: style),
-                              const SizedBox(width: 12),
-                              Text(
-                                name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  hint,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: c.textMuted,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                    onChanged: (s) {
-                      if (s != null) ThemeController.instance.setStyle(s);
-                    },
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     children: [
                       for (final (mode, label) in [
@@ -316,9 +264,8 @@ class _ThemeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = ThemeController.instance.style;
-    final light = MailColors.of(style, Brightness.light);
-    final dark = MailColors.of(style, Brightness.dark);
+    const light = MailColors.light;
+    const dark = MailColors.dark;
     Widget preview(MailColors p) => Row(
       children: [
         Container(width: 14, color: p.sidebar),
@@ -377,34 +324,6 @@ class _ThemeOption extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Quattro pallini con i colori chiave dello stile.
-class _StyleSwatch extends StatelessWidget {
-  const _StyleSwatch({required this.style});
-  final AppStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = MailColors.of(style, Brightness.light);
-    final d = MailColors.of(style, Brightness.dark);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final color in [l.sidebar, l.accent, l.action, d.background])
-          Container(
-            width: 12,
-            height: 12,
-            margin: const EdgeInsets.only(right: 3),
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: context.colors.divider),
-            ),
-          ),
-      ],
     );
   }
 }

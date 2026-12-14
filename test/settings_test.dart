@@ -18,12 +18,12 @@ void main() {
 
   for (final size in const [Size(1440, 900), Size(400, 860)]) {
     testWidgets(
-      'Le impostazioni si aprono e lo stile si cambia (${size.width.toInt()}px)',
+      'Le impostazioni si aprono e il tema si cambia (${size.width.toInt()}px)',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        addTearDown(() => ThemeController.instance.setStyle(AppStyle.classic));
+        addTearDown(() => ThemeController.instance.setMode(ThemeMode.system));
 
         final store = AccountStore();
         await store.load();
@@ -50,13 +50,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // Apre il menu a tendina e sceglie Primer.
-        await tester.tap(find.byType(DropdownButtonFormField<AppStyle>));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Primer').last);
+        // Sceglie il tema scuro.
+        await tester.tap(find.text('Dark'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(ThemeController.instance.style, AppStyle.primer);
+        expect(ThemeController.instance.mode, ThemeMode.dark);
       },
     );
   }

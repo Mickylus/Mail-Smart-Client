@@ -437,21 +437,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get themeDark => 'Scuro';
 
   @override
-  String get styleLabel => 'Stile';
-
-  @override
-  String get styleClassic => 'Classico';
-
-  @override
-  String get styleClassicHint => 'Taupe e Graphite';
-
-  @override
-  String get stylePrimer => 'Primer';
-
-  @override
-  String get stylePrimerHint => 'Blu e verde, Mona Sans';
-
-  @override
   String get language => 'Lingua';
 
   @override
