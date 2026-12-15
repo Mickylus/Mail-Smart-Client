@@ -2,7 +2,7 @@
 const EN = {
   navFeatures: "Features", navPrivacy: "Privacy", navAi: "Local AI", navFaq: "FAQ", navDownload: "Download",
   pillNew: "New", pillText: "see the latest commit",
-  heroTitle: "Your email, <em>without the noise</em>.",
+  heroTitle: "Your email, <em>locally</em>.",
   heroLead: "A fast, private email client. It works with Gmail, iCloud, Yahoo and any IMAP mailbox, including your company's. Your passwords stay on your computer.",
   ctaDownload: "Download for free", ctaMore: "See the features",
   platformsNow: "Available for Windows", platformsSoon: "coming soon to macOS, Linux, Android and iOS",
