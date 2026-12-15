@@ -11,6 +11,10 @@
 #define AppURL       "https://mickylus.github.io/Mail-Smart-Client/"
 #define RepoURL      "https://github.com/Mickylus/Mail-Smart-Client"
 #define BuildDir     "..\build\windows\x64\runner\Release"
+; DLL di sistema a 64 bit. Inno Setup 6 è a 32 bit: per lui "System32" è in realtà
+; SysWOW64 (DLL a 32 bit), e quella vera si raggiunge da "Sysnative".
+#define WinDir       GetEnv("SystemRoot")
+#define System64     DirExists(WinDir + "\Sysnative") ? WinDir + "\Sysnative" : WinDir + "\System32"
 ; La versione viene letta dall'exe, che la prende da "version:" in pubspec.yaml.
 #define AppVersion   GetVersionNumbersString(BuildDir + "\" + AppExe)
 
@@ -56,9 +60,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Librerie Visual C++ richieste da Flutter, messe accanto all'exe: così l'app parte
 ; anche sui PC che non hanno il "Visual C++ Redistributable" installato.
-Source: "C:\Windows\System32\msvcp140.dll";     DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Windows\System32\vcruntime140.dll";  DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Windows\System32\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#System64}\msvcp140.dll";     DestDir: "{app}"; Flags: ignoreversion
+Source: "{#System64}\vcruntime140.dll";  DestDir: "{app}"; Flags: ignoreversion
+Source: "{#System64}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

@@ -64,9 +64,8 @@ jobs:
 
       - name: Crea l'installer
         run: |
-          choco install innosetup --no-progress -y
-          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup *\ISCC.exe" |
-            Sort-Object { $_.VersionInfo.FileVersionRaw } | Select-Object -Last 1
+          # Inno Setup è già presente sui runner Windows di GitHub.
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup *\ISCC.exe" | Select-Object -Last 1
           if (-not $iscc) { throw "Inno Setup non trovato" }
           & $iscc.FullName installer\mail_smart.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup: errore $LASTEXITCODE" }
