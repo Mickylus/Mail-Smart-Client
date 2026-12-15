@@ -17,8 +17,11 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - Compose, Reply, Reply all and Forward, with attachments.
 - **Recipient suggestions** while you type. They come from people who have written to you or whom you have written to, ranked by how often and how recently.
 - **Sender logos**, like Gmail's: the brand's BIMI logo when it publishes one, otherwise its website icon. Personal addresses (gmail.com, icloud.com…) keep their initials.
-- Archive, Delete, Star, Mark as unread.
-- **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with the "Move to" button. "Move to → New category…" creates the category and moves the message in one step.
+- **Toolbar and right-click menu** with the same commands: reply, forward, archive, delete, move, mark as read or unread, star. Ctrl+click and Shift+click select several messages.
+- **Drag and drop** messages onto a sidebar folder to move them, or onto Trash to delete them. Moves and deletions can be undone; deleting forever asks first.
+- **Resizable layout**: drag the edges between columns (double-click to reset) and the corner of the compose window. Sizes are remembered. Narrow windows switch to an icon sidebar, then to a single column.
+- **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background.
+- **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
 - Light theme, dark theme, or follow the system.
 - Language: System, English or Italiano. "System" picks Italian on Italian systems and English everywhere else.
@@ -30,6 +33,7 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 
 ## Performance
 
+- Sending closes the compose window right away and continues in the background. If it fails, the draft reopens with its text and attachments. The copy in Sent is saved afterwards on a separate connection.
 - Opening a message downloads its text and inline images, plus any part up to 512 KB. Larger attachments are fetched only when you open or save them, so a message with a 20 MB PDF opens right away.
 - The last 40 opened messages are kept in memory. Opening the same message twice at once triggers only one download.
 - Message HTML is prepared once per message, not on every redraw.
@@ -83,12 +87,15 @@ To add a language:
 lib/
   data/account_store.dart   saved accounts, passwords in the keychain, server discovery
   data/mail_service.dart    IMAP/SMTP connection (enough_mail), folders, messages, sending, caching
+  data/message_window.dart  loaded messages, kept in step with the server
+  data/mail_selection.dart  selected messages
+  data/layout_prefs.dart    column and window sizes
   data/contacts.dart        contact history and recipient suggestions
   data/sender_logos.dart    sender logos (BIMI + website icons) with caching
   l10n/                     translations (ARB files, generated code, language setting)
   screens/                  sign-in (setup_screen) and main screen (home_screen)
   widgets/                  sidebar, message list, reader, composer, settings
-  theme/                    light/dark palettes (palette.dart) and Material theme (app_theme.dart)
+  theme/                    light/dark palettes (palette.dart), backgrounds (backgrounds.dart) and Material theme (app_theme.dart)
   utils/format.dart         localized dates and file sizes
 ```
 
@@ -98,7 +105,11 @@ lib/
 flutter test
 ```
 
-The tests cover account storage, the sign-in screen in both languages, the dark theme, suggestion ranking and brand-domain detection.
+The tests cover account storage, the sign-in screen in both languages, the themes, suggestion ranking and brand-domain detection. Sending, moving, deleting, undo and the main screen at several window sizes run against a small fake IMAP/SMTP server (`test/support/fake_mail_server.dart`).
+
+## Releasing
+
+On GitHub, open Actions → "Pubblica versione" → Run workflow and choose `patch`, `minor` or `major`. The workflow runs the tests, builds the Windows app and publishes a release with the installer, a portable zip and checksums. The version number comes from the latest `vX.Y.Z` tag, not from `pubspec.yaml`.
 
 ## License
 

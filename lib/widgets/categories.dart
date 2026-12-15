@@ -133,109 +133,65 @@ Future<void> deleteCategory(
   );
 }
 
-/// Pulsante della barra di lettura: sposta il messaggio in una categoria
-/// (o in un'altra cartella), con la possibilità di crearne una al volo.
-class MoveToButton extends StatelessWidget {
-  const MoveToButton({
-    super.key,
-    required this.service,
-    required this.message,
-    required this.onMoved,
-  });
+/// Voci del menu "Sposta in": il valore è la [Mailbox] scelta, oppure
+/// [newCategoryChoice] per crearne una.
+List<PopupMenuEntry<Object>> moveMenuItems(
+  BuildContext context,
+  MailService service,
+) {
+  final c = context.colors;
+  final categories = service.categories.where(service.canMoveTo).toList();
+  final others = service.systemMailboxes.where(service.canMoveTo);
 
-  final MailService service;
-  final MimeMessage message;
-
-  /// Chiamato dopo lo spostamento riuscito (chiude il messaggio).
-  final VoidCallback onMoved;
-
-  static const _newSentinel = '\u0000new';
-
-  Future<void> _move(BuildContext context, Mailbox target) async {
-    final done = context.l10n.movedTo(mailboxLabel(target));
-    try {
-      await service.moveTo(message, target);
-      if (!context.mounted) return;
-      showInfo(context, done);
-      onMoved();
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final current = service.currentMailbox?.path;
-    final categories = service.categories
-        .where((b) => b.path != current)
-        .toList();
-    final others = service.systemMailboxes
-        .where(
-          (b) =>
-              b.path != current &&
-              !b.hasFlag(MailboxFlag.flagged) &&
-              !b.hasFlag(MailboxFlag.all),
-        )
-        .toList();
-
-    PopupMenuItem<String> item(Mailbox b, IconData icon) => PopupMenuItem(
-      value: b.path,
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: c.textMuted),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(mailboxLabel(b), overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-    );
-
-    return PopupMenuButton<String>(
-      tooltip: context.l10n.moveTo,
-      icon: const Icon(Icons.drive_file_move_outline),
-      itemBuilder: (context) => [
-        if (categories.isNotEmpty) ...[
-          PopupMenuItem(
-            enabled: false,
-            height: 32,
-            child: Text(
-              context.l10n.sectionCategories.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                letterSpacing: 0.8,
-                color: c.textMuted,
-              ),
-            ),
-          ),
-          for (final b in categories) item(b, Icons.label_outline_rounded),
-          const PopupMenuDivider(),
-        ],
-        for (final b in others) item(b, Icons.folder_outlined),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: _newSentinel,
-          child: Row(
-            children: [
-              Icon(Icons.add_rounded, size: 18, color: c.accent),
-              const SizedBox(width: 12),
-              Text(context.l10n.newCategoryEllipsis),
-            ],
-          ),
+  PopupMenuItem<Object> item(Object value, IconData icon, String label) =>
+      PopupMenuItem(
+        value: value,
+        height: 38,
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: c.textMuted),
+            const SizedBox(width: 12),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          ],
         ),
-      ],
-      onSelected: (path) async {
-        if (path == _newSentinel) {
-          final created = await createCategory(context, service);
-          if (created != null && context.mounted) await _move(context, created);
-          return;
-        }
-        final target = service.mailboxes
-            .where((b) => b.path == path)
-            .firstOrNull;
-        if (target != null) await _move(context, target);
-      },
-    );
-  }
+      );
+
+  return [
+    if (categories.isNotEmpty) ...[
+      PopupMenuItem(
+        enabled: false,
+        height: 32,
+        child: Text(
+          context.l10n.sectionCategories,
+          style: TextStyle(fontSize: 12, color: c.textMuted),
+        ),
+      ),
+      for (final b in categories)
+        item(b, Icons.label_outline_rounded, mailboxLabel(b)),
+      const PopupMenuDivider(),
+    ],
+    for (final b in others) item(b, mailboxIcon(b), mailboxLabel(b)),
+    const PopupMenuDivider(),
+    item(
+      newCategoryChoice,
+      Icons.add_rounded,
+      context.l10n.newCategoryEllipsis,
+    ),
+  ];
+}
+
+const newCategoryChoice = '\u0000new';
+
+IconData mailboxIcon(Mailbox b) {
+  if (b.isInbox) return Icons.inbox_rounded;
+  if (b.isSent) return Icons.send_rounded;
+  if (b.isDrafts) return Icons.edit_note_rounded;
+  if (b.isTrash) return Icons.delete_outline_rounded;
+  if (b.isJunk) return Icons.report_gmailerrorred_rounded;
+  if (b.isArchive) return Icons.archive_outlined;
+  if (isImportantMailbox(b)) return Icons.label_important_outline_rounded;
+  if (b.hasFlag(MailboxFlag.flagged)) return Icons.star_outline_rounded;
+  if (b.hasFlag(MailboxFlag.all)) return Icons.all_inbox_rounded;
+  if (!isSystemMailbox(b)) return Icons.label_outline_rounded;
+  return Icons.folder_outlined;
 }

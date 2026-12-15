@@ -4,6 +4,7 @@ import '../data/account_store.dart';
 import '../data/sender_logos.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 
@@ -37,6 +38,7 @@ class _SettingsView extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([
         ThemeController.instance,
+        BackgroundController.instance,
         LocaleController.instance,
         SenderLogos.instance,
         accounts,
@@ -90,6 +92,17 @@ class _SettingsView extends StatelessWidget {
                         ),
                         if (mode != ThemeMode.dark) const SizedBox(width: 10),
                       ],
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _Title(context.l10n.background),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final b in AppBackground.values)
+                        _BackgroundOption(b),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -319,6 +332,54 @@ class _ThemeOption extends StatelessWidget {
                   color: c.text,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackgroundOption extends StatelessWidget {
+  const _BackgroundOption(this.background);
+
+  final AppBackground background;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final selected = BackgroundController.instance.value == background;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => BackgroundController.instance.set(background),
+        child: SizedBox(
+          width: 92,
+          child: Column(
+            children: [
+              Container(
+                height: 58,
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selected ? c.accent : c.border,
+                    width: selected ? 2.5 : 1,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: BackgroundPreview(background, scale: 0.55),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                background.label(context.l10n),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: c.text),
               ),
             ],
           ),

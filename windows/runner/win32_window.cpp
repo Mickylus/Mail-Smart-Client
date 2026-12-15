@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -134,11 +136,21 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
+  // Centrata, e mai più grande dello spazio libero sullo schermo.
+  MONITORINFO info = {sizeof(MONITORINFO)};
+  GetMonitorInfo(monitor, &info);
+  const int area_width = info.rcWork.right - info.rcWork.left;
+  const int area_height = info.rcWork.bottom - info.rcWork.top;
+  const int width =
+      (std::min)(Scale(size.width, scale_factor), area_width * 9 / 10);
+  const int height =
+      (std::min)(Scale(size.height, scale_factor), area_height * 9 / 10);
+
   HWND window = CreateWindow(
       window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
-      nullptr, nullptr, GetModuleHandle(nullptr), this);
+      info.rcWork.left + (area_width - width) / 2,
+      info.rcWork.top + (area_height - height) / 2, width, height, nullptr,
+      nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
@@ -186,6 +198,15 @@ Win32Window::MessageHandler(HWND hwnd,
         PostQuitMessage(0);
       }
       return 0;
+
+    case WM_GETMINMAXINFO: {
+      // Sotto questa misura l'interfaccia non ci starebbe.
+      const UINT dpi = GetDpiForWindow(hwnd);
+      auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      limits->ptMinTrackSize.x = MulDiv(400, dpi, 96);
+      limits->ptMinTrackSize.y = MulDiv(480, dpi, 96);
+      return 0;
+    }
 
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);

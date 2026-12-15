@@ -103,14 +103,11 @@ class _Initials extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final options = <(Color, Color)>[
-      (c.accent, c.onAccent),
-      (c.strong, c.onStrong),
-      (c.textMuted, c.surface),
-      (c.border, c.text),
-    ];
-    final (bg, fg) = options[name.hashCode.abs() % options.length];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final hue =
+        (name.codeUnits.fold(7, (h, u) => (h * 31 + u) & 0xFFFFFF) % 12) * 30.0;
+    final bg = HSLColor.fromAHSL(1, hue, 0.45, dark ? 0.26 : 0.86).toColor();
+    final fg = HSLColor.fromAHSL(1, hue, 0.5, dark ? 0.82 : 0.27).toColor();
     return Container(
       width: size,
       height: size,
@@ -258,14 +255,27 @@ class ErrorPanel extends StatelessWidget {
   }
 }
 
-void showError(BuildContext context, Object error) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(error.toString())));
-}
+void showError(BuildContext context, Object error) =>
+    showInfo(context, error.toString());
 
-void showInfo(BuildContext context, String text) {
-  ScaffoldMessenger.of(context)
+void showInfo(BuildContext context, String text) =>
+    showInfoOn(ScaffoldMessenger.of(context), text);
+
+/// Come [showInfo], per quando il contesto di partenza può non esserci più.
+void showInfoOn(
+  ScaffoldMessengerState messenger,
+  String text, {
+  SnackBarAction? action,
+}) {
+  messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action,
+        width: 420,
+        persist: false,
+        duration: Duration(seconds: action == null ? 4 : 7),
+      ),
+    );
 }

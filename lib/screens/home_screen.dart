@@ -1,15 +1,23 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
+import '../data/layout_prefs.dart';
+import '../data/mail_selection.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import '../widgets/compose.dart';
+import '../widgets/mail_actions.dart';
+import '../widgets/mail_toolbar.dart';
 import '../widgets/message_list.dart';
 import '../widgets/message_view.dart';
+import '../widgets/panels.dart';
 import '../widgets/settings_dialog.dart';
 import '../widgets/sidebar.dart';
 import 'setup_screen.dart';
@@ -110,15 +118,51 @@ class _MailHome extends StatefulWidget {
 
 class _MailHomeState extends State<_MailHome> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  MimeMessage? _selected;
+  final _selection = MailSelection();
+  late final _actions = MailActions(_s, onGone: _selection.clear);
+  late final AppLifecycleListener _lifecycle;
+  String? _path;
 
   MailService get _s => widget.service;
 
-  void _compose([
-    ComposeMode mode = ComposeMode.newMessage,
-    MimeMessage? original,
-  ]) {
-    openCompose(context, _s, mode: mode, original: original);
+  @override
+  void initState() {
+    super.initState();
+    _s.addListener(_onService);
+    _s.onNotice = (text) {
+      if (mounted) showInfo(context, text);
+    };
+    _lifecycle = AppLifecycleListener(onExitRequested: _beforeExit);
+  }
+
+  /// Non si chiude l'app a metà di un invio. Se l'invio fallisce si resta
+  /// aperti, così la bozza torna visibile.
+  Future<AppExitResponse> _beforeExit() async {
+    try {
+      await Future.wait(MailService.pendingSends.toList());
+      return AppExitResponse.exit;
+    } catch (_) {
+      return AppExitResponse.cancel;
+    }
+  }
+
+  void _onService() {
+    final path = _s.currentMailbox?.path;
+    if (path != _path) {
+      _path = path;
+      _selection.clear();
+    } else if (!_s.loadingMessages && !_s.searching) {
+      _selection.sync(_s.loaded);
+    }
+  }
+
+  @override
+  void dispose() {
+    _s.removeListener(_onService);
+    _s.onNotice = null;
+    _lifecycle.dispose();
+    _selection.dispose();
+    super.dispose();
   }
 
   void _addAccount() {
@@ -135,22 +179,20 @@ class _MailHomeState extends State<_MailHome> {
     onAddAccount: _addAccount,
   );
 
-  Widget _sidebar({bool closeOnTap = false}) {
+  Widget _sidebar({bool inDrawer = false, bool rail = false}) {
     void close() {
-      if (closeOnTap) Navigator.of(context).maybePop();
+      if (inDrawer) _scaffoldKey.currentState?.closeDrawer();
     }
 
     return Sidebar(
       service: _s,
       accounts: widget.accounts,
+      rail: rail,
+      onDropMail: (drag, box) => _actions.moveTo(context, drag.messages, box),
       onMailboxSelected: (box) {
-        setState(() => _selected = null);
+        _selection.clear();
         _s.selectMailbox(box);
         close();
-      },
-      onCompose: () {
-        close();
-        _compose();
       },
       onSettings: () {
         close();
@@ -163,60 +205,129 @@ class _MailHomeState extends State<_MailHome> {
     );
   }
 
-  void _open(MimeMessage m, {required bool wide}) {
-    if (wide) {
-      setState(() => _selected = m);
-      return;
-    }
+  void _openPage(MimeMessage m) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (pageContext) => Scaffold(
-          appBar: AppBar(),
-          body: MessageView(
-            service: _s,
-            message: m,
-            onCompose: (mode, full) =>
-                openCompose(pageContext, _s, mode: mode, original: full),
-            onClosed: () => Navigator.of(pageContext).maybePop(),
-          ),
-        ),
+        builder: (page) {
+          final actions = MailActions(
+            _s,
+            onGone: () => Navigator.of(page).maybePop(),
+          );
+          return Scaffold(
+            appBar: AppBar(
+              titleSpacing: 0,
+              title: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ListenableBuilder(
+                  listenable: _s,
+                  builder: (_, _) => MailActionButtons(
+                    service: _s,
+                    actions: actions,
+                    selection: [m],
+                  ),
+                ),
+              ),
+            ),
+            body: MessageView(
+              service: _s,
+              message: m,
+              onCompose: (mode, full) =>
+                  openCompose(page, _s, mode: mode, original: full),
+            ),
+          );
+        },
       ),
+    );
+  }
+
+  Widget _reader() {
+    final open = _selection.opened;
+    if (open != null) {
+      return MessageView(
+        key: ValueKey(open.uid ?? open.sequenceId),
+        service: _s,
+        message: open,
+        onCompose: (mode, full) =>
+            openCompose(context, _s, mode: mode, original: full),
+      );
+    }
+    return _EmptyReader(
+      count: _selection.items.length,
+      onClear: _selection.clear,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final prefs = LayoutPrefs.instance;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1000;
-        if (wide) {
-          final selected = _selected;
+      builder: (context, box) {
+        if (box.maxWidth >= LayoutPrefs.singlePaneBelow) {
           return Scaffold(
-            body: Row(
-              children: [
-                _sidebar(),
-                SizedBox(
-                  width: constraints.maxWidth >= 1300 ? 420 : 360,
-                  child: MessageListPane(
-                    service: _s,
-                    selected: selected,
-                    onSelect: (m) => _open(m, wide: true),
-                  ),
-                ),
-                VerticalDivider(width: 1, color: c.divider),
-                Expanded(
-                  child: selected == null
-                      ? _EmptyReader()
-                      : MessageView(
-                          key: ValueKey(selected.uid ?? selected.sequenceId),
+            body: AppBackdrop(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([prefs, _s, _selection]),
+                builder: (context, _) {
+                  final w = prefs.widthsFor(box.maxWidth);
+                  return Padding(
+                    padding: const EdgeInsets.all(panelGap),
+                    child: Column(
+                      children: [
+                        MailToolbar(
                           service: _s,
-                          message: selected,
-                          onCompose: _compose,
-                          onClosed: () => setState(() => _selected = null),
+                          actions: _actions,
+                          selection: _selection.items,
+                          onToggleSidebar: box.maxWidth < LayoutPrefs.railBelow
+                              ? null
+                              : prefs.toggleCollapsed,
                         ),
-                ),
-              ],
+                        const SizedBox(height: panelGap),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                width: w.sidebar,
+                                child: Panel(
+                                  color: c.sidebar,
+                                  child: _sidebar(rail: w.rail),
+                                ),
+                              ),
+                              if (w.rail)
+                                const SizedBox(width: panelGap)
+                              else
+                                ResizeHandle(
+                                  width: w.sidebar,
+                                  onResize: prefs.resizeSidebar,
+                                  onEnd: prefs.save,
+                                  onReset: prefs.resetSidebar,
+                                ),
+                              SizedBox(
+                                width: w.list,
+                                child: Panel(
+                                  child: MessageListPane(
+                                    service: _s,
+                                    selection: _selection,
+                                    actions: _actions,
+                                  ),
+                                ),
+                              ),
+                              ResizeHandle(
+                                width: w.list,
+                                onResize: prefs.resizeList,
+                                onEnd: prefs.save,
+                                onReset: prefs.resetList,
+                              ),
+                              Expanded(child: Panel(child: _reader())),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           );
         }
@@ -226,24 +337,34 @@ class _MailHomeState extends State<_MailHome> {
           drawer: Drawer(
             width: 280,
             backgroundColor: c.sidebar,
-            child: _sidebar(closeOnTap: true),
+            child: _sidebar(inDrawer: true),
           ),
           floatingActionButton: ListenableBuilder(
             listenable: _s,
             builder: (context, _) => FloatingActionButton.extended(
-              onPressed: _s.isConnected ? _compose : null,
-              backgroundColor: c.strong,
-              foregroundColor: c.onStrong,
-              icon: Icon(Icons.edit_outlined, color: c.accent),
+              onPressed: _s.isConnected
+                  ? () => _actions.compose(context, ComposeMode.newMessage)
+                  : null,
+              backgroundColor: c.action,
+              foregroundColor: c.onAction,
+              icon: const Icon(Icons.edit_outlined),
               label: Text(context.l10n.compose),
             ),
           ),
-          body: SafeArea(
-            child: MessageListPane(
-              service: _s,
-              selected: null,
-              onSelect: (m) => _open(m, wide: false),
-              onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+          body: AppBackdrop(
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Panel(
+                  child: MessageListPane(
+                    service: _s,
+                    selection: _selection,
+                    actions: _actions,
+                    onOpen: _openPage,
+                    onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -253,21 +374,44 @@ class _MailHomeState extends State<_MailHome> {
 }
 
 class _EmptyReader extends StatelessWidget {
+  const _EmptyReader({required this.count, required this.onClear});
+
+  final int count;
+  final VoidCallback onClear;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return ColoredBox(
-      color: c.surface,
-      child: Center(
+    final l = context.l10n;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.mark_email_read_outlined, size: 48, color: c.border),
+            Icon(
+              count > 1
+                  ? Icons.library_add_check_outlined
+                  : Icons.mark_email_read_outlined,
+              size: 44,
+              color: count > 1 ? c.accent : c.border,
+            ),
             const SizedBox(height: 12),
             Text(
-              context.l10n.selectMessage,
+              count > 1 ? l.selectedCount(count) : l.selectMessage,
+              textAlign: TextAlign.center,
               style: headingFont(fontSize: 18, color: c.textMuted),
             ),
+            if (count > 1) ...[
+              const SizedBox(height: 6),
+              Text(
+                l.selectionHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.textMuted),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onClear, child: Text(l.clearSelection)),
+            ],
           ],
         ),
       ),

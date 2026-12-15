@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'account_store.dart';
 import 'contacts.dart';
+import 'message_window.dart';
 import '../l10n/l10n.dart';
 
 enum ConnectionStatus { idle, connecting, connected, error }
@@ -57,6 +58,9 @@ class MailError implements Exception {
   String toString() => message;
 }
 
+/// Annulla uno spostamento o un'eliminazione.
+typedef MailUndo = Future<void> Function();
+
 /// Connessione IMAP/SMTP dell'account attivo e stato della posta.
 ///
 /// Tiene: cartelle, cartella corrente, messaggi caricati (più recenti
@@ -82,10 +86,13 @@ class MailService extends ChangeNotifier {
   List<Mailbox> mailboxes = [];
   Mailbox? currentMailbox;
 
-  final List<MimeMessage> _messages = [];
+  final MessageWindow _window = MessageWindow();
+
+  /// Cambia a ogni apertura di cartella o ricerca: le risposte arrivate
+  /// per una vista precedente si scartano.
+  int _view = 0;
   bool loadingMessages = false;
   bool loadingMore = false;
-  int _loadedPages = 0;
 
   ListFilter filter = ListFilter.all;
 
@@ -94,8 +101,15 @@ class MailService extends ChangeNotifier {
   MailSearchResult? _searchResult;
   bool searching = false;
 
-  /// Contenuti completi già scaricati, per UID.
-  final Map<int, MimeMessage> _contents = {};
+  /// Contenuti completi già scaricati. Lo stesso UID esiste in più
+  /// cartelle: la chiave comprende anche il percorso.
+  final Map<String, MimeMessage> _contents = {};
+
+  String? _contentKey(MimeMessage m) =>
+      m.uid == null ? null : '${currentMailbox?.path}\u0000${m.uid}';
+
+  /// Avvisi da mostrare all'utente, non legati a un suo comando.
+  ValueChanged<String>? onNotice;
 
   /// Messaggi della cartella corrente, filtrati.
   // Vista filtrata e contatore memorizzati: invalidati a ogni _notify().
@@ -103,19 +117,22 @@ class MailService extends ChangeNotifier {
   int? _unreadCache;
 
   List<MimeMessage> get messages => _filteredCache ??= switch (filter) {
-    ListFilter.all => _messages,
-    ListFilter.unread => _messages.where((m) => !m.isSeen).toList(),
-    ListFilter.flagged => _messages.where((m) => m.isFlagged).toList(),
+    ListFilter.all => loaded,
+    ListFilter.unread => loaded.where((m) => !m.isSeen).toList(),
+    ListFilter.flagged => loaded.where((m) => m.isFlagged).toList(),
   };
+
+  /// Messaggi caricati, senza il filtro.
+  List<MimeMessage> get loaded => _loadedCache ??= _window.items;
+  List<MimeMessage>? _loadedCache;
 
   bool get hasMore {
     if (searchQuery != null) return _searchResult?.hasMoreResults ?? false;
-    final total = currentMailbox?.messagesExists ?? 0;
-    return _loadedPages * pageSize < total;
+    return _window.hasOlder;
   }
 
   int get unreadLoaded =>
-      _unreadCache ??= _messages.where((m) => !m.isSeen).length;
+      _unreadCache ??= loaded.where((m) => !m.isSeen).length;
 
   bool get isConnected => status == ConnectionStatus.connected;
 
@@ -182,23 +199,29 @@ class MailService extends ChangeNotifier {
   Future<void> selectMailbox(Mailbox mailbox) async {
     final client = _client;
     if (client == null) return;
+    final view = ++_view;
     currentMailbox = mailbox;
     searchQuery = null;
     _searchResult = null;
-    _messages.clear();
-    _loadedPages = 0;
+    searching = false;
+    loadingMore = false;
+    _window.clear();
     loadingMessages = true;
     _notify();
     try {
       await client.stopPollingIfNeeded();
-      currentMailbox = await client.selectMailbox(mailbox);
-      await _loadPage();
-      unawaited(client.startPolling());
+      final selected = await client.selectMailbox(mailbox);
+      if (view != _view) return;
+      currentMailbox = selected;
+      await _loadPage(view);
+      if (view == _view) unawaited(client.startPolling());
     } catch (e) {
-      errorMessage = _describe(e);
+      if (view == _view) errorMessage = _describe(e);
     } finally {
-      loadingMessages = false;
-      _notify();
+      if (view == _view) {
+        loadingMessages = false;
+        _notify();
+      }
     }
   }
 
@@ -208,36 +231,45 @@ class MailService extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || loadingMessages || searching || !hasMore) return;
+    final view = _view;
     loadingMore = true;
     _notify();
     try {
-      if (searchQuery != null && _searchResult != null) {
-        final more = await _client!.searchMessagesNextPage(_searchResult!);
-        _messages.addAll(_newestFirst(more));
+      final result = _searchResult;
+      if (searchQuery != null && result != null) {
+        final more = await _client!.searchMessagesNextPage(result);
+        if (view == _view) _window.addPage(_newestFirst(more));
       } else {
-        await _loadPage();
+        await _loadPage(view);
       }
     } catch (e) {
-      errorMessage = _describe(e);
+      if (view == _view) errorMessage = _describe(e);
     } finally {
-      loadingMore = false;
-      _notify();
+      if (view == _view) {
+        loadingMore = false;
+        _notify();
+      }
     }
   }
 
-  Future<void> _loadPage() async {
+  Future<void> _loadPage(int view) async {
     final box = currentMailbox;
     if (box == null || box.messagesExists == 0) return;
-    final page = _loadedPages + 1;
-    final fetched = await _client!.fetchMessages(
-      mailbox: box,
-      count: pageSize,
-      page: page,
-      fetchPreference: FetchPreference.envelope,
-    );
-    _loadedPages = page;
-    _messages.addAll(_newestFirst(fetched));
+    final range = _window.nextRange(pageSize);
+    final fetched = range == null
+        ? await _client!.fetchMessages(
+            mailbox: box,
+            count: pageSize,
+            fetchPreference: FetchPreference.envelope,
+          )
+        : await _client!.fetchMessageSequence(
+            MessageSequence.fromRange(range.$1, range.$2),
+            mailbox: box,
+            fetchPreference: FetchPreference.envelope,
+          );
+    if (view != _view) return;
+    _window.addPage(_newestFirst(fetched));
     _recordContacts(fetched);
   }
 
@@ -254,9 +286,13 @@ class MailService extends ChangeNotifier {
     if (q.isEmpty) return clearSearch();
     final client = _client;
     if (client == null) return;
+    final view = ++_view;
     searching = true;
+    loadingMessages = false;
+    loadingMore = false;
     searchQuery = q;
-    _messages.clear();
+    _searchResult = null;
+    _window.clear();
     _notify();
     try {
       await client.stopPollingIfNeeded();
@@ -268,13 +304,16 @@ class MailService extends ChangeNotifier {
           fetchPreference: FetchPreference.envelope,
         ),
       );
+      if (view != _view) return;
       _searchResult = result;
-      _messages.addAll(_newestFirst(result.messages));
+      _window.addPage(_newestFirst(result.messages));
     } catch (e) {
-      errorMessage = _describe(e);
+      if (view == _view) errorMessage = _describe(e);
     } finally {
-      searching = false;
-      _notify();
+      if (view == _view) {
+        searching = false;
+        _notify();
+      }
     }
   }
 
@@ -286,8 +325,7 @@ class MailService extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Messaggi
 
-  MimeMessage? cachedContents(MimeMessage m) =>
-      m.uid == null ? null : _contents[m.uid!];
+  MimeMessage? cachedContents(MimeMessage m) => _contents[_contentKey(m)];
 
   /// Messaggi più grandi di così vengono scaricati senza allegati:
   /// testo e immagini incorporate subito, il resto solo su richiesta.
@@ -296,15 +334,15 @@ class MailService extends ChangeNotifier {
   /// Quanti messaggi aperti tenere in memoria.
   static const _contentsCacheSize = 40;
 
-  final Map<int, Future<MimeMessage>> _inFlight = {};
+  final Map<String, Future<MimeMessage>> _inFlight = {};
 
   /// Scarica il contenuto del messaggio e lo segna come letto.
   /// Gli allegati dei messaggi grandi arrivano dopo, con [downloadPart].
   Future<MimeMessage> fetchContents(MimeMessage message) async {
     final cached = cachedContents(message);
     if (cached != null) return cached;
-    final uid = message.uid;
-    if (uid != null && _inFlight.containsKey(uid)) return _inFlight[uid]!;
+    final key = _contentKey(message);
+    if (key != null && _inFlight.containsKey(key)) return _inFlight[key]!;
 
     final future = _client!.fetchMessageContents(
       message,
@@ -312,23 +350,23 @@ class MailService extends ChangeNotifier {
       maxSize: _fullDownloadLimit,
       includedInlineTypes: const [MediaToptype.image],
     );
-    if (uid != null) _inFlight[uid] = future;
+    if (key != null) _inFlight[key] = future;
     try {
       final full = await future;
       if (!message.isSeen) {
         message.isSeen = true;
         _notify();
       }
-      if (uid != null) {
-        _contents.remove(uid);
-        _contents[uid] = full;
+      if (key != null) {
+        _contents.remove(key);
+        _contents[key] = full;
         while (_contents.length > _contentsCacheSize) {
           _contents.remove(_contents.keys.first);
         }
       }
       return full;
     } finally {
-      if (uid != null) _inFlight.remove(uid);
+      if (key != null) _inFlight.remove(key);
     }
   }
 
@@ -360,40 +398,113 @@ class MailService extends ChangeNotifier {
     return null;
   }
 
-  Future<void> setSeen(MimeMessage m, bool seen) => _guard(() async {
-    final seq = MessageSequence.fromMessage(m);
+  Future<void> setSeen(List<MimeMessage> list, bool seen) => _guard(() async {
+    if (list.isEmpty) return;
+    final seq = MessageSequence.fromMessages(list);
     seen ? await _client!.markSeen(seq) : await _client!.markUnseen(seq);
-    m.isSeen = seen;
-  });
-
-  Future<void> setFlagged(MimeMessage m, bool flagged) => _guard(() async {
-    final seq = MessageSequence.fromMessage(m);
-    flagged
-        ? await _client!.markFlagged(seq)
-        : await _client!.markUnflagged(seq);
-    m.isFlagged = flagged;
-  });
-
-  /// Sposta nel cestino (o elimina definitivamente se si è già nel cestino).
-  Future<void> delete(MimeMessage m) => _guard(() async {
-    final inTrash = currentMailbox?.isTrash ?? false;
-    await _client!.deleteMessage(m, expunge: inTrash);
-    _removeLocal(m);
-  });
-
-  Future<void> archive(MimeMessage m) => _guard(() async {
-    final archive = _client!.getMailbox(MailboxFlag.archive);
-    if (archive == null) {
-      throw MailError(tr.errNoArchive);
+    for (final m in list) {
+      m.isSeen = seen;
     }
-    await _client!.moveMessage(m, archive);
-    _removeLocal(m);
   });
 
-  Future<void> moveTo(MimeMessage m, Mailbox target) => _guard(() async {
-    await _client!.moveMessage(m, target);
-    _removeLocal(m);
-  });
+  Future<void> setFlagged(List<MimeMessage> list, bool flagged) =>
+      _guard(() async {
+        if (list.isEmpty) return;
+        final seq = MessageSequence.fromMessages(list);
+        flagged
+            ? await _client!.markFlagged(seq)
+            : await _client!.markUnflagged(seq);
+        for (final m in list) {
+          m.isFlagged = flagged;
+        }
+      });
+
+  /// Da qui l'eliminazione non si può annullare: si è già nel Cestino,
+  /// oppure l'account non ne ha uno.
+  bool get deletesForever =>
+      (currentMailbox?.isTrash ?? false) ||
+      _client?.getMailbox(MailboxFlag.trash) == null;
+
+  /// Sposta nel cestino, o elimina per sempre se [deletesForever].
+  Future<MailUndo?> delete(List<MimeMessage> list) {
+    final expunge = deletesForever;
+    return _relocate(
+      list,
+      (seq) => _client!.deleteMessages(seq, expunge: expunge),
+    );
+  }
+
+  Future<MailUndo?> archive(List<MimeMessage> list) {
+    final archive = _client?.getMailbox(MailboxFlag.archive);
+    if (archive == null) throw MailError(tr.errNoArchive);
+    return moveTo(list, archive);
+  }
+
+  Future<MailUndo?> moveTo(List<MimeMessage> list, Mailbox target) =>
+      _relocate(list, (seq) => _client!.moveMessages(seq, target));
+
+  /// Si può spostare la posta in [box]? Non nella cartella già aperta, né
+  /// nelle viste del server ("Speciali", "Tutti i messaggi").
+  bool canMoveTo(Mailbox box) =>
+      box.path != currentMailbox?.path &&
+      !box.hasFlag(MailboxFlag.flagged) &&
+      !box.hasFlag(MailboxFlag.all);
+
+  /// Le righe spariscono subito; se il server rifiuta, ricompaiono.
+  Future<MailUndo?> _relocate(
+    List<MimeMessage> list,
+    Future<MessagesOperationResult> Function(MessageSequence) op,
+  ) async {
+    final box = currentMailbox;
+    if (list.isEmpty || box == null) return null;
+    final view = _view;
+    MailUndo? undo;
+    await _guard(() async {
+      if (_client == null) throw MailError(tr.errNotConnected);
+      _window.hide(list);
+      _notify();
+      try {
+        final result = await op(MessageSequence.fromMessages(list));
+        for (final m in list) {
+          _contents.remove('${box.path}\u0000${m.uid}');
+        }
+        if (view == _view) {
+          _window.removeOwn(
+            list,
+            renumber: switch (result) {
+              MoveResult(:final action) => action == MoveAction.move,
+              DeleteResult(:final action) => action == DeleteAction.move,
+              _ => false,
+            },
+          );
+        }
+        if (result.canUndo) undo = () => _undo(result, box);
+      } catch (_) {
+        if (view == _view) _window.unhide(list);
+        rethrow;
+      }
+    });
+    return undo;
+  }
+
+  Future<void> _undo(MessagesOperationResult result, Mailbox box) =>
+      _guard(() async {
+        final client = _client;
+        if (client == null) throw MailError(tr.errNotConnected);
+        // La libreria lascia aperta sul server la cartella di partenza:
+        // ci si torna prima, così app e server restano d'accordo.
+        if (currentMailbox?.path != box.path) await selectMailbox(box);
+        try {
+          switch (result) {
+            case DeleteResult():
+              await client.undoDeleteMessages(result);
+            case MoveResult():
+              await client.undoMoveMessages(result);
+          }
+        } finally {
+          await selectMailbox(box);
+        }
+      });
 
   bool get hasArchive => _client?.getMailbox(MailboxFlag.archive) != null;
 
@@ -452,25 +563,37 @@ class MailService extends ChangeNotifier {
     return n;
   }
 
-  void _removeLocal(MimeMessage m) {
-    _messages.removeWhere((x) => _same(x, m));
-    if (m.uid != null) _contents.remove(m.uid);
-    final box = currentMailbox;
-    if (box != null && box.messagesExists > 0) box.messagesExists--;
-  }
-
   // ---------------------------------------------------------------------------
   // Invio
 
-  Future<void> send(OutgoingMessage out) async {
-    final client = _client;
-    if (client == null) throw MailError(tr.errNotConnected);
+  /// Invii non ancora terminati, di qualsiasi account: l'app aspetta che
+  /// finiscano prima di chiudersi.
+  static final Set<Future<void>> pendingSends = {};
+
+  /// Termina appena il server SMTP accetta il messaggio. La copia in
+  /// "Inviati" viene salvata dopo, senza far aspettare.
+  Future<void> send(OutgoingMessage out) {
+    final future = _send(out);
+    pendingSends.add(future);
+    return future.whenComplete(() => pendingSends.remove(future));
+  }
+
+  Future<void> _send(OutgoingMessage out) async {
+    // L'SMTP non dipende dalla connessione IMAP: si può inviare anche se
+    // quella è caduta o se nel frattempo si è cambiato account.
+    final client = _client ?? MailClient(account.toMailAccount(_password));
     final from = account.address;
     var original = out.original;
-    if (out.mode == ComposeMode.forward && original != null) {
+    if (out.mode == ComposeMode.forward &&
+        original != null &&
+        (original.size ?? _fullDownloadLimit + 1) > _fullDownloadLimit) {
       // Per inoltrare servono anche gli allegati, che i messaggi grandi
       // non hanno ancora scaricato.
-      original = await client.fetchMessageContents(original);
+      try {
+        original = await client.fetchMessageContents(original);
+      } catch (e) {
+        throw MailError(tr.errSendFailed(_describe(e)), e);
+      }
     }
 
     final MessageBuilder builder;
@@ -508,9 +631,13 @@ class MailService extends ChangeNotifier {
     }
 
     try {
-      await client.sendMessage(builder.buildMimeMessage());
+      final mime = builder.buildMimeMessage();
+      await client.sendMessage(mime, appendToSent: false);
+      unawaited(_saveToSent(mime));
       contacts.record([...out.to, ...out.cc, ...out.bcc], sent: true);
       if (original != null && out.mode != ComposeMode.forward) {
+        out.original?.isAnswered = true;
+        _notify();
         unawaited(
           client
               .markAnswered(MessageSequence.fromMessage(original))
@@ -522,6 +649,41 @@ class MailService extends ChangeNotifier {
     }
   }
 
+  /// Gmail e Microsoft 365 salvano da soli ciò che passa dal loro SMTP.
+  bool get _providerSavesSent {
+    final host = account.smtpHost.toLowerCase();
+    return host.endsWith('.gmail.com') ||
+        host.endsWith('.googlemail.com') ||
+        host.endsWith('.office365.com') ||
+        host.endsWith('.outlook.com');
+  }
+
+  /// Copia in "Inviati" su una connessione a parte. Su quella principale
+  /// bisognerebbe interrompere l'ascolto delle nuove email (IDLE), e con un
+  /// server che non risponde si resterebbe fermi 30 secondi.
+  Future<void> _saveToSent(MimeMessage mime) async {
+    if (_providerSavesSent) return;
+    final sent = mailboxes.where((b) => b.isSent).firstOrNull;
+    if (sent == null) return;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final client = MailClient(
+        account.toMailAccount(_password),
+        defaultResponseTimeout: const Duration(seconds: 30),
+        defaultWriteTimeout: const Duration(seconds: 10),
+      );
+      try {
+        await client.connect();
+        await client.appendMessage(mime, sent, flags: [MessageFlags.seen]);
+        return;
+      } catch (e) {
+        debugPrint('Copia in Inviati non riuscita: $e');
+      } finally {
+        unawaited(client.disconnect().catchError((_) {}));
+      }
+    }
+    if (!_disposed) onNotice?.call(tr.sentCopyFailed);
+  }
+
   // ---------------------------------------------------------------------------
   // Eventi dal server
 
@@ -529,26 +691,22 @@ class MailService extends ChangeNotifier {
     if (event is MailLoadEvent) {
       if (searchQuery != null) return;
       final m = event.message;
-      if (!_messages.any((x) => _same(x, m))) {
-        _messages.insert(0, m);
+      if (_window.addNew(m)) {
         _recordContacts([m]);
-        currentMailbox?.messagesExists++;
         _notify();
       }
     } else if (event is MailVanishedEvent) {
       final seq = event.sequence;
-      if (seq == null) return;
-      final ids = seq.toList();
-      _messages.removeWhere(
-        (m) => seq.isUidSequence
-            ? ids.contains(m.uid)
-            : ids.contains(m.sequenceId),
-      );
+      // "Earlier" = già conteggiati quando la cartella è stata aperta.
+      if (seq == null || event.isEarlier) return;
+      seq.isUidSequence
+          ? _window.vanishUids(seq.toList())
+          : seq.toList().forEach(_window.expungeSeq);
       _notify();
     } else if (event is MailUpdateEvent) {
       final m = event.message;
-      for (final x in _messages) {
-        if (_same(x, m)) x.flags = m.flags;
+      for (final x in loaded) {
+        if (sameMessage(x, m)) x.flags = m.flags;
       }
       _notify();
     } else if (event is MailConnectionLostEvent) {
@@ -573,9 +731,6 @@ class MailService extends ChangeNotifier {
       _notify();
     }
   }
-
-  static bool _same(MimeMessage a, MimeMessage b) =>
-      a.uid != null ? a.uid == b.uid : a.sequenceId == b.sequenceId;
 
   static List<MimeMessage> _newestFirst(List<MimeMessage> list) =>
       list.reversed.toList();
@@ -632,6 +787,7 @@ class MailService extends ChangeNotifier {
 
   void _notify() {
     _filteredCache = null;
+    _loadedCache = null;
     _unreadCache = null;
     if (!_disposed) notifyListeners();
   }

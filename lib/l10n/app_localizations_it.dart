@@ -567,4 +567,111 @@ class AppLocalizationsIt extends AppLocalizations {
   String movedTo(String name) {
     return 'Spostato in $name';
   }
+
+  @override
+  String get sentCopyFailed =>
+      'Messaggio inviato, ma non è stato possibile salvarne la copia in Inviati.';
+
+  @override
+  String get sendingMessage => 'Invio in corso…';
+
+  @override
+  String get undo => 'Annulla';
+
+  @override
+  String get markRead => 'Segna come letto';
+
+  @override
+  String get markedRead => 'Segnato come letto';
+
+  @override
+  String get open => 'Apri';
+
+  @override
+  String get collapseSidebar => 'Riduci o espandi la barra laterale';
+
+  @override
+  String get dropToDelete => 'Trascina qui per eliminare';
+
+  @override
+  String get selectionHint =>
+      'Usa il tasto destro o la barra in alto per gestirle insieme.';
+
+  @override
+  String get clearSelection => 'Deseleziona';
+
+  @override
+  String get deleteForeverBody => 'Non si può annullare.';
+
+  @override
+  String get deleteForever => 'Elimina per sempre';
+
+  @override
+  String get background => 'Sfondo';
+
+  @override
+  String get bgPlain => 'Tinta unita';
+
+  @override
+  String get bgDots => 'Puntini';
+
+  @override
+  String get bgGrid => 'Griglia';
+
+  @override
+  String get bgStripes => 'Righe';
+
+  @override
+  String get bgWaves => 'Onde';
+
+  @override
+  String get bgHexagons => 'Esagoni';
+
+  @override
+  String get bgTriangles => 'Triangoli';
+
+  @override
+  String get bgContours => 'Curve di livello';
+
+  @override
+  String get bgConfetti => 'Coriandoli';
+
+  @override
+  String get bgAurora => 'Aurora';
+
+  @override
+  String get bgSunset => 'Tramonto';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count email selezionate',
+      one: '1 email selezionata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dragCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count email',
+      one: '1 email',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteForeverTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminare per sempre $count email?',
+      one: 'Eliminare per sempre questa email?',
+    );
+    return '$_temp0';
+  }
 }

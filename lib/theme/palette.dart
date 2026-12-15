@@ -74,6 +74,9 @@ class MailColors extends ThemeExtension<MailColors> {
   final Color action;
   final Color onAction;
 
+  /// Stella delle email "Speciali", uguale nei due temi.
+  static const star = Color(0xFFE3A008);
+
   static const light = MailColors(
     sidebar: Color(0xFF1F2328), // Ink
     sidebarCard: Color(0xFF2D3239),

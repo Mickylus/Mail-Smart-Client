@@ -14,7 +14,6 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
-import 'categories.dart';
 import 'common.dart';
 
 /// Testo semplice di un messaggio (per citazioni nelle risposte).
@@ -87,8 +86,6 @@ class MessageView extends StatefulWidget {
     required this.service,
     required this.message,
     required this.onCompose,
-    required this.onClosed,
-    this.showToolbar = true,
   });
 
   final MailService service;
@@ -96,10 +93,6 @@ class MessageView extends StatefulWidget {
 
   /// Apre l'editor per rispondere / inoltrare. Riceve il contenuto completo.
   final void Function(ComposeMode mode, MimeMessage full) onCompose;
-
-  /// Chiamato quando il messaggio esce dalla cartella (eliminato, archiviato).
-  final VoidCallback onClosed;
-  final bool showToolbar;
 
   @override
   State<MessageView> createState() => _MessageViewState();
@@ -124,22 +117,6 @@ class _MessageViewState extends State<MessageView> {
     _full = widget.service.fetchContents(widget.message);
   }
 
-  Future<void> _run(
-    Future<void> Function() action, {
-    String? done,
-    bool closes = false,
-  }) async {
-    try {
-      await action();
-      if (!mounted) return;
-      if (done != null) showInfo(context, done);
-      if (closes) widget.onClosed();
-      setState(() {});
-    } catch (e) {
-      if (mounted) showError(context, e);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -154,37 +131,6 @@ class _MessageViewState extends State<MessageView> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.showToolbar)
-                _Toolbar(
-                  enabled: full != null,
-                  flagged: m.isFlagged,
-                  hasArchive: s.hasArchive,
-                  onReply: () => widget.onCompose(ComposeMode.reply, full!),
-                  onReplyAll: () =>
-                      widget.onCompose(ComposeMode.replyAll, full!),
-                  onForward: () => widget.onCompose(ComposeMode.forward, full!),
-                  onUnread: () => _run(
-                    () => s.setSeen(m, false),
-                    done: context.l10n.markedUnread,
-                    closes: true,
-                  ),
-                  onFlag: () => _run(() => s.setFlagged(m, !m.isFlagged)),
-                  onArchive: () => _run(
-                    () => s.archive(m),
-                    done: context.l10n.archived,
-                    closes: true,
-                  ),
-                  onDelete: () => _run(
-                    () => s.delete(m),
-                    done: context.l10n.deleted,
-                    closes: true,
-                  ),
-                  moveTo: MoveToButton(
-                    service: s,
-                    message: m,
-                    onMoved: widget.onClosed,
-                  ),
-                ),
               Expanded(
                 child: snap.hasError
                     ? ErrorPanel(
@@ -194,7 +140,7 @@ class _MessageViewState extends State<MessageView> {
                         onRetry: () => setState(_load),
                       )
                     : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+                        padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: ConstrainedBox(
@@ -217,93 +163,6 @@ class _MessageViewState extends State<MessageView> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({
-    required this.enabled,
-    required this.flagged,
-    required this.hasArchive,
-    required this.onReply,
-    required this.onReplyAll,
-    required this.onForward,
-    required this.onUnread,
-    required this.onFlag,
-    required this.onArchive,
-    required this.onDelete,
-    required this.moveTo,
-  });
-
-  final Widget moveTo;
-  final bool enabled;
-  final bool flagged;
-  final bool hasArchive;
-  final VoidCallback onReply;
-  final VoidCallback onReplyAll;
-  final VoidCallback onForward;
-  final VoidCallback onUnread;
-  final VoidCallback onFlag;
-  final VoidCallback onArchive;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.divider)),
-      ),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          OutlinedButton.icon(
-            onPressed: enabled ? onReply : null,
-            icon: const Icon(Icons.reply_rounded, size: 18),
-            label: Text(context.l10n.reply),
-          ),
-          OutlinedButton.icon(
-            onPressed: enabled ? onReplyAll : null,
-            icon: const Icon(Icons.reply_all_rounded, size: 18),
-            label: Text(context.l10n.replyAll),
-          ),
-          OutlinedButton.icon(
-            onPressed: enabled ? onForward : null,
-            icon: const Icon(Icons.forward_rounded, size: 18),
-            label: Text(context.l10n.forward),
-          ),
-          const SizedBox(width: 12),
-          IconButton(
-            tooltip: context.l10n.markUnread,
-            onPressed: onUnread,
-            icon: const Icon(Icons.mark_email_unread_outlined),
-          ),
-          IconButton(
-            tooltip: flagged ? context.l10n.removeStar : context.l10n.addStar,
-            onPressed: onFlag,
-            icon: Icon(
-              flagged ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: flagged ? c.accent : null,
-            ),
-          ),
-          if (hasArchive)
-            IconButton(
-              tooltip: context.l10n.archive,
-              onPressed: onArchive,
-              icon: const Icon(Icons.archive_outlined),
-            ),
-          moveTo,
-          IconButton(
-            tooltip: context.l10n.delete,
-            onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline_rounded),
-          ),
-        ],
       ),
     );
   }
@@ -338,7 +197,7 @@ class _Content extends StatelessWidget {
       children: [
         SelectableText(
           subjectLabel(msg),
-          style: headingFont(fontSize: 28, color: c.text).copyWith(height: 1.2),
+          style: headingFont(fontSize: 24, color: c.text).copyWith(height: 1.2),
         ),
         const SizedBox(height: 18),
         Row(

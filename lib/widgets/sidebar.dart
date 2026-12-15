@@ -8,20 +8,7 @@ import '../theme/palette.dart';
 import 'categories.dart';
 import 'common.dart';
 import 'logo.dart';
-
-IconData mailboxIcon(Mailbox b) {
-  if (b.isInbox) return Icons.inbox_rounded;
-  if (b.isSent) return Icons.send_rounded;
-  if (b.isDrafts) return Icons.edit_note_rounded;
-  if (b.isTrash) return Icons.delete_outline_rounded;
-  if (b.isJunk) return Icons.report_gmailerrorred_rounded;
-  if (b.isArchive) return Icons.archive_outlined;
-  if (isImportantMailbox(b)) return Icons.label_important_outline_rounded;
-  if (b.hasFlag(MailboxFlag.flagged)) return Icons.star_outline_rounded;
-  if (b.hasFlag(MailboxFlag.all)) return Icons.all_inbox_rounded;
-  if (!isSystemMailbox(b)) return Icons.label_outline_rounded;
-  return Icons.folder_outlined;
-}
+import 'mail_actions.dart';
 
 /// Barra laterale: Scrivi, cartelle del server, funzioni IA (coming soon),
 /// account e impostazioni.
@@ -31,15 +18,21 @@ class Sidebar extends StatelessWidget {
     required this.service,
     required this.accounts,
     required this.onMailboxSelected,
-    required this.onCompose,
     required this.onSettings,
     required this.onAddAccount,
+    this.onDropMail,
+    this.rail = false,
   });
+
+  /// Email trascinate su una cartella.
+  final void Function(MailDrag drag, Mailbox target)? onDropMail;
+
+  /// Solo icone, per finestre strette.
+  final bool rail;
 
   final MailService service;
   final AccountStore accounts;
   final ValueChanged<Mailbox> onMailboxSelected;
-  final VoidCallback onCompose;
   final VoidCallback onSettings;
   final VoidCallback onAddAccount;
 
@@ -48,125 +41,151 @@ class Sidebar extends StatelessWidget {
     final c = context.colors;
     Widget mailboxItem(Mailbox box, {Widget? menu}) {
       final selected = box.path == service.currentMailbox?.path;
-      return _NavItem(
+      Widget item(bool over) => _NavItem(
+        rail: rail,
+        dropping: over,
         icon: mailboxIcon(box),
         label: mailboxLabel(box),
         selected: selected,
         trailing: selected && service.unreadLoaded > 0
             ? '${service.unreadLoaded}'
             : null,
-        menu: menu,
+        menu: rail ? null : menu,
         onTap: () => onMailboxSelected(box),
+      );
+      return DragTarget<MailDrag>(
+        onWillAcceptWithDetails: (_) =>
+            onDropMail != null && service.canMoveTo(box),
+        onAcceptWithDetails: (d) => onDropMail?.call(d.data, box),
+        builder: (context, over, _) => item(over.isNotEmpty),
       );
     }
 
-    return Container(
-      width: 260,
+    return ColoredBox(
       color: c.sidebar,
       child: SafeArea(
         child: ListenableBuilder(
           listenable: service,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 20, 20),
-                child: MailSmartWordmark(color: c.sidebarText),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: FilledButton.icon(
-                  onPressed: service.isConnected ? onCompose : null,
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                  label: Text(
-                    context.l10n.compose,
-                    style: const TextStyle(fontSize: 15),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+          builder: (context, _) => rail
+              ? Column(
                   children: [
-                    if (service.status == ConnectionStatus.connecting &&
-                        service.mailboxes.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          context.l10n.connecting,
-                          style: TextStyle(color: c.sidebarMuted, fontSize: 13),
-                        ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(10),
+                        children: [
+                          for (final box in service.systemMailboxes)
+                            mailboxItem(box),
+                          const SizedBox(height: 12),
+                          for (final box in service.categories)
+                            mailboxItem(box),
+                        ],
                       ),
-                    for (final box in service.systemMailboxes) mailboxItem(box),
-                    if (service.isConnected) ...[
-                      const SizedBox(height: 18),
-                      _SectionLabel(
-                        context.l10n.sectionCategories,
-                        action: IconButton(
-                          tooltip: context.l10n.newCategory,
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 18,
-                          color: c.sidebarMuted,
-                          onPressed: () => createCategory(context, service),
-                          icon: const Icon(Icons.add_rounded),
-                        ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: _NavItem(
+                        rail: true,
+                        icon: Icons.settings_outlined,
+                        label: context.l10n.settings,
+                        onTap: onSettings,
                       ),
-                      for (final box in service.categories)
-                        mailboxItem(
-                          box,
-                          menu: _CategoryMenu(
-                            onRename: () =>
-                                renameCategory(context, service, box),
-                            onDelete: () =>
-                                deleteCategory(context, service, box),
-                            color: box.path == service.currentMailbox?.path
-                                ? c.onAccent
-                                : c.sidebarMuted,
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+                      child: MailSmartWordmark(color: c.sidebarText),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          if (service.status == ConnectionStatus.connecting &&
+                              service.mailboxes.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                context.l10n.connecting,
+                                style: TextStyle(
+                                  color: c.sidebarMuted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          for (final box in service.systemMailboxes)
+                            mailboxItem(box),
+                          if (service.isConnected) ...[
+                            const SizedBox(height: 18),
+                            _SectionLabel(
+                              context.l10n.sectionCategories,
+                              action: IconButton(
+                                tooltip: context.l10n.newCategory,
+                                visualDensity: VisualDensity.compact,
+                                iconSize: 18,
+                                color: c.sidebarMuted,
+                                onPressed: () =>
+                                    createCategory(context, service),
+                                icon: const Icon(Icons.add_rounded),
+                              ),
+                            ),
+                            for (final box in service.categories)
+                              mailboxItem(
+                                box,
+                                menu: _CategoryMenu(
+                                  onRename: () =>
+                                      renameCategory(context, service, box),
+                                  onDelete: () =>
+                                      deleteCategory(context, service, box),
+                                  color:
+                                      box.path == service.currentMailbox?.path
+                                      ? c.onAccent
+                                      : c.sidebarMuted,
+                                ),
+                              ),
+                          ],
+                          const SizedBox(height: 18),
+                          _SectionLabel(context.l10n.sectionSmart),
+                          _NavItem(
+                            icon: Icons.event_available_outlined,
+                            label: context.l10n.detectedEvents,
+                            comingSoon: true,
                           ),
-                        ),
-                    ],
-                    const SizedBox(height: 18),
-                    _SectionLabel(context.l10n.sectionSmart),
-                    _NavItem(
-                      icon: Icons.event_available_outlined,
-                      label: context.l10n.detectedEvents,
-                      comingSoon: true,
-                    ),
-                    _NavItem(
-                      icon: Icons.auto_awesome_outlined,
-                      label: context.l10n.aiSummaries,
-                      comingSoon: true,
-                    ),
-                    const SizedBox(height: 18),
-                    _SectionLabel(context.l10n.sectionAccounts),
-                    for (final a in accounts.accounts)
-                      _AccountItem(
-                        account: a,
-                        active: a.id == accounts.active?.id,
-                        onTap: () => accounts.setActive(a),
+                          _NavItem(
+                            icon: Icons.auto_awesome_outlined,
+                            label: context.l10n.aiSummaries,
+                            comingSoon: true,
+                          ),
+                          const SizedBox(height: 18),
+                          _SectionLabel(context.l10n.sectionAccounts),
+                          for (final a in accounts.accounts)
+                            _AccountItem(
+                              account: a,
+                              active: a.id == accounts.active?.id,
+                              onTap: () => accounts.setActive(a),
+                            ),
+                          _NavItem(
+                            icon: Icons.add_rounded,
+                            label: context.l10n.addAccount,
+                            onTap: onAddAccount,
+                            dense: true,
+                          ),
+                        ],
                       ),
-                    _NavItem(
-                      icon: Icons.add_rounded,
-                      label: context.l10n.addAccount,
-                      onTap: onAddAccount,
-                      dense: true,
+                    ),
+                    _StatusCard(service: service),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+                      child: _NavItem(
+                        icon: Icons.settings_outlined,
+                        label: context.l10n.settings,
+                        onTap: onSettings,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              _StatusCard(service: service),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                child: _NavItem(
-                  icon: Icons.settings_outlined,
-                  label: context.l10n.settings,
-                  onTap: onSettings,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -271,7 +290,14 @@ class _NavItem extends StatelessWidget {
     this.comingSoon = false,
     this.dense = false,
     this.menu,
+    this.rail = false,
+    this.dropping = false,
   });
+
+  final bool rail;
+
+  /// Ci sono email trascinate sopra.
+  final bool dropping;
 
   /// Azioni extra a destra (es. menu della categoria).
   final Widget? menu;
@@ -292,8 +318,36 @@ class _NavItem extends StatelessWidget {
         : comingSoon
         ? c.sidebarMuted.withValues(alpha: 0.6)
         : c.sidebarText;
+    if (rail) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Tooltip(
+          message: label,
+          child: Material(
+            color: selected
+                ? c.accent
+                : dropping
+                ? c.accent.withValues(alpha: 0.45)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: SizedBox(
+                height: 42,
+                child: Icon(icon, size: 20, color: fg),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final item = Material(
-      color: selected ? c.accent : Colors.transparent,
+      color: selected
+          ? c.accent
+          : dropping
+          ? c.accent.withValues(alpha: 0.45)
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -301,7 +355,7 @@ class _NavItem extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: dense ? 8 : 11,
+            vertical: dense ? 7 : 9,
           ),
           child: Row(
             children: [
@@ -319,7 +373,10 @@ class _NavItem extends StatelessWidget {
                   ),
                 ),
               ),
-              if (comingSoon) const ComingSoonBadge(onDark: true),
+              if (comingSoon) ...[
+                const SizedBox(width: 6),
+                const ComingSoonBadge(onDark: true),
+              ],
               ?menu,
               if (trailing != null)
                 Text(

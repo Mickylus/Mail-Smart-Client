@@ -45,8 +45,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     base.textTheme,
   ).apply(bodyColor: c.text, displayColor: c.text);
 
-  // Angoli stretti (6 px), come in Primer.
-  final radius = BorderRadius.circular(6);
+  // Angoli di 8 px, coordinati ai pannelli da 12.
+  final radius = BorderRadius.circular(8);
 
   return base.copyWith(
     textTheme: text.copyWith(
@@ -71,7 +71,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         foregroundColor: c.onAction,
         minimumSize: const Size(44, 44),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -103,6 +103,14 @@ ThemeData buildAppTheme(Brightness brightness) {
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(color: c.accent, width: 1.5),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: c.divider),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),

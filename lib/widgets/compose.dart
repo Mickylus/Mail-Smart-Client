@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:enough_mail/enough_mail.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../data/contacts.dart';
+import '../data/layout_prefs.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
@@ -11,42 +14,151 @@ import '../utils/format.dart';
 import 'common.dart';
 import 'message_view.dart';
 
-/// Apre l'editor: dialogo su schermi larghi, pagina intera su mobile.
-/// Restituisce true se il messaggio è stato inviato.
-Future<bool> openCompose(
+/// Quello che si è scritto, per riaprire l'editor se l'invio fallisce.
+class ComposeDraft {
+  const ComposeDraft({
+    required this.to,
+    required this.cc,
+    required this.bcc,
+    required this.subject,
+    required this.body,
+    required this.attachments,
+    this.error,
+  });
+
+  final String to, cc, bcc, subject, body;
+  final List<OutgoingAttachment> attachments;
+
+  /// Perché l'invio precedente non è riuscito.
+  final String? error;
+
+  ComposeDraft withError(String error) => ComposeDraft(
+    to: to,
+    cc: cc,
+    bcc: bcc,
+    subject: subject,
+    body: body,
+    attachments: attachments,
+    error: error,
+  );
+}
+
+typedef _ComposeResult = ({OutgoingMessage message, ComposeDraft draft});
+
+/// Apre l'editor: finestra ridimensionabile su schermi larghi, pagina intera
+/// su mobile. Con "Invia" si chiude subito e la spedizione prosegue da sola;
+/// se non riesce, l'editor si riapre con tutto il contenuto.
+Future<void> openCompose(
   BuildContext context,
   MailService service, {
   ComposeMode mode = ComposeMode.newMessage,
   MimeMessage? original,
+  ComposeDraft? draft,
 }) async {
-  final view = ComposeView(service: service, mode: mode, original: original);
-  final wide = MediaQuery.sizeOf(context).width >= 760;
-  final bool? sent;
+  final root = Navigator.of(context, rootNavigator: true).context;
+  final view = ComposeView(
+    service: service,
+    mode: mode,
+    original: original,
+    draft: draft,
+  );
+  final wide = MediaQuery.sizeOf(root).width >= 760;
+  final _ComposeResult? result;
   if (wide) {
-    sent = await showDialog<bool>(
-      context: context,
+    result = await showDialog<_ComposeResult>(
+      context: root,
       barrierDismissible: false,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720, maxHeight: 680),
-          child: view,
-        ),
-      ),
+      builder: (_) => _ResizableDialog(child: view),
     );
   } else {
-    sent = await Navigator.of(context).push<bool>(
+    result = await Navigator.of(root).push<_ComposeResult>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => Scaffold(body: SafeArea(child: view)),
       ),
     );
   }
-  if (sent == true && context.mounted) {
-    showInfo(context, context.l10n.messageSent);
+  if (result == null || !root.mounted) return;
+  final sent = result;
+  showInfo(root, tr.sendingMessage);
+  try {
+    await service.send(sent.message);
+    if (root.mounted) showInfo(root, tr.messageSent);
+  } catch (e) {
+    if (!root.mounted) return;
+    ScaffoldMessenger.of(root).hideCurrentSnackBar();
+    unawaited(
+      openCompose(
+        root,
+        service,
+        mode: mode,
+        original: original,
+        draft: sent.draft.withError('$e'),
+      ),
+    );
   }
-  return sent == true;
+}
+
+/// Finestra centrata che si allarga trascinando l'angolo in basso a destra.
+class _ResizableDialog extends StatelessWidget {
+  const _ResizableDialog({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = LayoutPrefs.instance;
+    return ListenableBuilder(
+      listenable: prefs,
+      child: child,
+      builder: (context, child) {
+        final screen = MediaQuery.sizeOf(context);
+        final size = Size(
+          prefs.compose.width.clamp(0, screen.width - 48),
+          prefs.compose.height.clamp(0, screen.height - 48),
+        );
+        return Dialog(
+          insetPadding: const EdgeInsets.all(24),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox.fromSize(
+            size: size,
+            child: Stack(
+              children: [
+                Positioned.fill(child: child!),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.resizeDownRight,
+                    child: GestureDetector(
+                      key: const ValueKey('compose-resize'),
+                      behavior: HitTestBehavior.opaque,
+                      // La finestra è centrata: cresce da entrambi i lati.
+                      onPanUpdate: (d) => prefs.resizeCompose(
+                        Size(
+                          size.width + d.delta.dx * 2,
+                          size.height + d.delta.dy * 2,
+                        ),
+                      ),
+                      onPanEnd: (_) => prefs.save(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: Icon(
+                          Icons.south_east_rounded,
+                          size: 13,
+                          color: context.colors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class ComposeView extends StatefulWidget {
@@ -55,11 +167,13 @@ class ComposeView extends StatefulWidget {
     required this.service,
     required this.mode,
     this.original,
+    this.draft,
   });
 
   final MailService service;
   final ComposeMode mode;
   final MimeMessage? original;
+  final ComposeDraft? draft;
 
   @override
   State<ComposeView> createState() => _ComposeViewState();
@@ -73,16 +187,30 @@ class _ComposeViewState extends State<ComposeView> {
   final _body = TextEditingController();
   final _attachments = <OutgoingAttachment>[];
   bool _showCc = false;
-  bool _sending = false;
   String? _error;
+  String? _initialBody;
 
   @override
   void initState() {
     super.initState();
     _prefill();
+    // Una bozza riaperta contiene già il lavoro dell'utente.
+    _initialBody = widget.draft == null ? _body.text : null;
   }
 
   void _prefill() {
+    final d = widget.draft;
+    if (d != null) {
+      _to.text = d.to;
+      _cc.text = d.cc;
+      _bcc.text = d.bcc;
+      _showCc = d.cc.isNotEmpty || d.bcc.isNotEmpty;
+      _subject.text = d.subject;
+      _body.text = d.body;
+      _attachments.addAll(d.attachments);
+      _error = d.error;
+      return;
+    }
     final o = widget.original;
     if (o == null) return;
     final me = widget.service.account.address;
@@ -200,20 +328,26 @@ class _ComposeViewState extends State<ComposeView> {
         );
         if (ok != true) return;
       }
-      setState(() => _sending = true);
-      await widget.service.send(msg);
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final _ComposeResult result = (
+        message: msg,
+        draft: ComposeDraft(
+          to: _to.text,
+          cc: _cc.text,
+          bcc: _bcc.text,
+          subject: _subject.text,
+          body: _body.text,
+          attachments: List.of(_attachments),
+        ),
+      );
+      Navigator.of(context).pop(result);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
   Future<void> _close() async {
-    final dirty =
-        _body.text.trim().isNotEmpty && widget.mode == ComposeMode.newMessage ||
-        _attachments.isNotEmpty;
+    final dirty = _body.text != _initialBody || _attachments.isNotEmpty;
     if (dirty) {
       final discard = await showDialog<bool>(
         context: context,
@@ -234,7 +368,7 @@ class _ComposeViewState extends State<ComposeView> {
       );
       if (discard != true) return;
     }
-    if (mounted) Navigator.of(context).pop(false);
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -262,7 +396,7 @@ class _ComposeViewState extends State<ComposeView> {
                 ),
                 IconButton(
                   tooltip: context.l10n.close,
-                  onPressed: _sending ? null : _close,
+                  onPressed: _close,
                   icon: Icon(Icons.close_rounded, color: c.sidebarText),
                 ),
               ],
@@ -311,6 +445,7 @@ class _ComposeViewState extends State<ComposeView> {
                 style: TextStyle(fontSize: 15, height: 1.5, color: c.text),
                 decoration: InputDecoration(
                   hintText: context.l10n.bodyHint,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -353,12 +488,12 @@ class _ComposeViewState extends State<ComposeView> {
             ),
           const Divider(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 16, 12),
+            padding: const EdgeInsets.fromLTRB(10, 10, 24, 12),
             child: Row(
               children: [
                 IconButton(
                   tooltip: context.l10n.attachFile,
-                  onPressed: _sending ? null : _attach,
+                  onPressed: _attach,
                   icon: const Icon(Icons.attach_file_rounded),
                 ),
                 Tooltip(
@@ -377,20 +512,9 @@ class _ComposeViewState extends State<ComposeView> {
                 ),
                 const Spacer(),
                 FilledButton.icon(
-                  onPressed: _sending ? null : _send,
-                  icon: _sending
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: c.onAction,
-                          ),
-                        )
-                      : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(
-                    _sending ? context.l10n.sending : context.l10n.send,
-                  ),
+                  onPressed: _send,
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: Text(context.l10n.send),
                 ),
               ],
             ),

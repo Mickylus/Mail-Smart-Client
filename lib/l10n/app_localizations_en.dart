@@ -566,4 +566,111 @@ class AppLocalizationsEn extends AppLocalizations {
   String movedTo(String name) {
     return 'Moved to $name';
   }
+
+  @override
+  String get sentCopyFailed =>
+      'The message was sent, but the copy in Sent could not be saved.';
+
+  @override
+  String get sendingMessage => 'Sending…';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get markRead => 'Mark as read';
+
+  @override
+  String get markedRead => 'Marked as read';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get collapseSidebar => 'Collapse or expand the sidebar';
+
+  @override
+  String get dropToDelete => 'Drop here to delete';
+
+  @override
+  String get selectionHint =>
+      'Right-click the messages or use the toolbar to manage them together.';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String get deleteForeverBody => 'This can\'t be undone.';
+
+  @override
+  String get deleteForever => 'Delete forever';
+
+  @override
+  String get background => 'Background';
+
+  @override
+  String get bgPlain => 'Plain';
+
+  @override
+  String get bgDots => 'Dots';
+
+  @override
+  String get bgGrid => 'Grid';
+
+  @override
+  String get bgStripes => 'Stripes';
+
+  @override
+  String get bgWaves => 'Waves';
+
+  @override
+  String get bgHexagons => 'Hexagons';
+
+  @override
+  String get bgTriangles => 'Triangles';
+
+  @override
+  String get bgContours => 'Contours';
+
+  @override
+  String get bgConfetti => 'Confetti';
+
+  @override
+  String get bgAurora => 'Aurora';
+
+  @override
+  String get bgSunset => 'Sunset';
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages selected',
+      one: '1 message selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dragCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteForeverTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count messages forever?',
+      one: 'Delete this message forever?',
+    );
+    return '$_temp0';
+  }
 }

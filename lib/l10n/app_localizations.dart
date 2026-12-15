@@ -1084,6 +1084,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moved to {name}'**
   String movedTo(String name);
+
+  /// No description provided for @sentCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The message was sent, but the copy in Sent could not be saved.'**
+  String get sentCopyFailed;
+
+  /// No description provided for @sendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get sendingMessage;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @markRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get markRead;
+
+  /// No description provided for @markedRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as read'**
+  String get markedRead;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @collapseSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse or expand the sidebar'**
+  String get collapseSidebar;
+
+  /// No description provided for @dropToDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop here to delete'**
+  String get dropToDelete;
+
+  /// No description provided for @selectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the messages or use the toolbar to manage them together.'**
+  String get selectionHint;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clearSelection;
+
+  /// No description provided for @deleteForeverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteForeverBody;
+
+  /// No description provided for @deleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get deleteForever;
+
+  /// No description provided for @background.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get background;
+
+  /// No description provided for @bgPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get bgPlain;
+
+  /// No description provided for @bgDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get bgDots;
+
+  /// No description provided for @bgGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get bgGrid;
+
+  /// No description provided for @bgStripes.
+  ///
+  /// In en, this message translates to:
+  /// **'Stripes'**
+  String get bgStripes;
+
+  /// No description provided for @bgWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get bgWaves;
+
+  /// No description provided for @bgHexagons.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexagons'**
+  String get bgHexagons;
+
+  /// No description provided for @bgTriangles.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangles'**
+  String get bgTriangles;
+
+  /// No description provided for @bgContours.
+  ///
+  /// In en, this message translates to:
+  /// **'Contours'**
+  String get bgContours;
+
+  /// No description provided for @bgConfetti.
+  ///
+  /// In en, this message translates to:
+  /// **'Confetti'**
+  String get bgConfetti;
+
+  /// No description provided for @bgAurora.
+  ///
+  /// In en, this message translates to:
+  /// **'Aurora'**
+  String get bgAurora;
+
+  /// No description provided for @bgSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get bgSunset;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message selected} other{{count} messages selected}}'**
+  String selectedCount(int count);
+
+  /// No description provided for @dragCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String dragCount(int count);
+
+  /// No description provided for @deleteForeverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this message forever?} other{Delete {count} messages forever?}}'**
+  String deleteForeverTitle(int count);
 }
 
 class _AppLocalizationsDelegate

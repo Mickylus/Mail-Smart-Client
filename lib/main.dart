@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/account_store.dart';
+import 'data/layout_prefs.dart';
 import 'data/sender_logos.dart';
 import 'l10n/l10n.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
+import 'theme/backgrounds.dart';
 import 'theme/palette.dart';
 
 Future<void> main() async {
@@ -13,6 +15,8 @@ Future<void> main() async {
   final accounts = AccountStore();
   await Future.wait([
     ThemeController.instance.load(),
+    BackgroundController.instance.load(),
+    LayoutPrefs.instance.load(),
     LocaleController.instance.load(),
     SenderLogos.instance.load(),
     accounts.load(),

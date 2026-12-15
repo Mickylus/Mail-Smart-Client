@@ -1,0 +1,29 @@
+# Analisi e test a ogni push su main e a ogni pull request.
+# Viene richiamato anche da release.yml prima di pubblicare una versione.
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["website/**", "docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["website/**", "docs/**", "**.md"]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

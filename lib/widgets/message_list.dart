@@ -1,26 +1,35 @@
 import 'package:enough_mail/enough_mail.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/mail_selection.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
 import 'common.dart';
+import 'mail_actions.dart';
+import 'mail_toolbar.dart';
 
 /// Colonna centrale: titolo cartella, ricerca, filtri e lista messaggi.
 class MessageListPane extends StatefulWidget {
   const MessageListPane({
     super.key,
     required this.service,
-    required this.selected,
-    required this.onSelect,
+    required this.selection,
+    required this.actions,
+    this.onOpen,
     this.onMenu,
   });
 
   final MailService service;
-  final MimeMessage? selected;
-  final ValueChanged<MimeMessage> onSelect;
+  final MailSelection selection;
+  final MailActions actions;
+
+  /// Se presente, il clic apre il messaggio qui invece di selezionarlo.
+  final ValueChanged<MimeMessage>? onOpen;
 
   /// Se presente (layout stretto) mostra il pulsante che apre il menu.
   final VoidCallback? onMenu;
@@ -30,8 +39,20 @@ class MessageListPane extends StatefulWidget {
 }
 
 class _MessageListPaneState extends State<MessageListPane> {
-  final _search = TextEditingController();
   final _scroll = ScrollController();
+  bool _dragging = false;
+
+  void _tap(MimeMessage m) {
+    final open = widget.onOpen;
+    if (open != null) return open(m);
+    final keys = HardwareKeyboard.instance;
+    widget.selection.click(
+      m,
+      widget.service.messages,
+      toggle: keys.isControlPressed || keys.isMetaPressed,
+      range: keys.isShiftPressed,
+    );
+  }
 
   @override
   void initState() {
@@ -45,7 +66,6 @@ class _MessageListPaneState extends State<MessageListPane> {
 
   @override
   void dispose() {
-    _search.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -55,7 +75,7 @@ class _MessageListPaneState extends State<MessageListPane> {
     final c = context.colors;
     final s = widget.service;
     return ListenableBuilder(
-      listenable: s,
+      listenable: Listenable.merge([s, widget.selection]),
       builder: (context, _) {
         final box = s.currentMailbox;
         final title = s.searchQuery != null
@@ -64,12 +84,12 @@ class _MessageListPaneState extends State<MessageListPane> {
             ? context.l10n.mailFallbackTitle
             : mailboxLabel(box);
         return ColoredBox(
-          color: c.background,
+          color: c.surface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
+                padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -88,7 +108,7 @@ class _MessageListPaneState extends State<MessageListPane> {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: headingFont(fontSize: 26, color: c.text),
+                            style: headingFont(fontSize: 20, color: c.text),
                           ),
                         ),
                         if (s.unreadLoaded > 0 && s.searchQuery == null)
@@ -102,40 +122,22 @@ class _MessageListPaneState extends State<MessageListPane> {
                               ),
                             ),
                           ),
-                        IconButton(
-                          tooltip: context.l10n.refresh,
-                          onPressed: s.isConnected ? s.refresh : null,
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
+                        if (widget.onMenu != null)
+                          IconButton(
+                            tooltip: context.l10n.refresh,
+                            onPressed: s.isConnected ? s.refresh : null,
+                            icon: const Icon(Icons.refresh_rounded),
+                          ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: TextField(
-                        controller: _search,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: s.search,
-                        decoration: InputDecoration(
-                          hintText: context.l10n.searchHint,
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: s.searchQuery != null
-                              ? IconButton(
-                                  tooltip: context.l10n.clearSearch,
-                                  icon: const Icon(Icons.close_rounded),
-                                  onPressed: () {
-                                    _search.clear();
-                                    s.clearSearch();
-                                  },
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
+                    if (widget.onMenu != null) ...[
+                      const SizedBox(height: 10),
+                      MailSearchField(service: s),
+                    ],
                     const SizedBox(height: 12),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         for (final f in ListFilter.values)
                           _FilterChip(
@@ -160,6 +162,10 @@ class _MessageListPaneState extends State<MessageListPane> {
                 ),
               ),
               Expanded(child: _buildList(context, s)),
+              if (_dragging && widget.onMenu != null)
+                _TrashDropZone(
+                  onDrop: (list) => widget.actions.delete(context, list),
+                ),
             ],
           ),
         );
@@ -220,16 +226,24 @@ class _MessageListPaneState extends State<MessageListPane> {
             return const SizedBox(height: 24);
           }
           final m = list[i];
-          final sel = widget.selected;
-          final isSelected =
-              sel != null &&
-              (m.uid != null
-                  ? m.uid == sel.uid
-                  : m.sequenceId == sel.sequenceId);
-          return MessageTile(
-            message: m,
-            selected: isSelected,
-            onTap: () => widget.onSelect(m),
+          return _DraggableMail(
+            targets: widget.selection.targetsFor(m),
+            onDragging: (v) {
+              if (mounted) setState(() => _dragging = v);
+            },
+            child: MessageTile(
+              message: m,
+              selected: widget.selection.contains(m),
+              onTap: () => _tap(m),
+              onSecondaryTap: (position) => widget.actions.showContextMenu(
+                context,
+                position,
+                widget.selection.targetsFor(m),
+                onOpen: () => widget.onOpen != null
+                    ? widget.onOpen!(m)
+                    : widget.selection.click(m, s.messages),
+              ),
+            ),
           );
         },
       ),
@@ -254,12 +268,12 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final fg = selected
-        ? c.onStrong
+        ? c.onAccent
         : disabled
         ? c.textMuted.withValues(alpha: 0.55)
         : c.textMuted;
     return Material(
-      color: selected ? c.strong : Colors.transparent,
+      color: selected ? c.accent : Colors.transparent,
       shape: StadiumBorder(
         side: selected
             ? BorderSide.none
@@ -271,7 +285,7 @@ class _FilterChip extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: disabled ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -295,6 +309,151 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
+/// Trascinamento col mouse, o dopo una pressione lunga sui telefoni.
+/// Il tocco normale resta libero per scorrere la lista.
+class _DraggableMail extends StatelessWidget {
+  const _DraggableMail({
+    required this.targets,
+    required this.onDragging,
+    required this.child,
+  });
+
+  final List<MimeMessage> targets;
+  final ValueChanged<bool> onDragging;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = MailDrag(targets);
+    final feedback = _DragFeedback(count: targets.length);
+    final faded = Opacity(opacity: 0.45, child: child);
+    final mobile = switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    if (mobile) {
+      return LongPressDraggable<MailDrag>(
+        data: data,
+        feedback: feedback,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        childWhenDragging: faded,
+        onDragStarted: () => onDragging(true),
+        onDragEnd: (_) => onDragging(false),
+        child: child,
+      );
+    }
+    return _MouseDraggable(
+      data: data,
+      feedback: feedback,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      childWhenDragging: faded,
+      onDragStarted: () => onDragging(true),
+      onDragEnd: (_) => onDragging(false),
+      child: child,
+    );
+  }
+}
+
+class _MouseDraggable extends Draggable<MailDrag> {
+  const _MouseDraggable({
+    required super.child,
+    required super.feedback,
+    super.data,
+    super.childWhenDragging,
+    super.dragAnchorStrategy,
+    super.onDragStarted,
+    super.onDragEnd,
+  });
+
+  @override
+  MultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) => ImmediateMultiDragGestureRecognizer(
+    supportedDevices: const {PointerDeviceKind.mouse},
+    allowedButtonsFilter: (buttons) => buttons == kPrimaryButton,
+  )..onStart = onStart;
+}
+
+/// Etichetta che segue il puntatore mentre si trascina.
+class _DragFeedback extends StatelessWidget {
+  const _DragFeedback({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Transform.translate(
+      offset: const Offset(12, 8),
+      child: Material(
+        color: c.accent,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.mail_outline_rounded, size: 17, color: c.onAccent),
+              const SizedBox(width: 8),
+              Text(
+                context.l10n.dragCount(count),
+                style: TextStyle(
+                  color: c.onAccent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Zona "Trascina qui per eliminare", quando il Cestino della barra laterale
+/// non è visibile.
+class _TrashDropZone extends StatelessWidget {
+  const _TrashDropZone({required this.onDrop});
+
+  final ValueChanged<List<MimeMessage>> onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return DragTarget<MailDrag>(
+      onAcceptWithDetails: (d) => onDrop(d.data.messages),
+      builder: (context, over, _) {
+        final active = over.isNotEmpty;
+        final fg = active ? c.surface : c.danger;
+        return Container(
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: active ? c.danger : c.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.danger, width: 1.5),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.delete_outline_rounded, color: fg),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  context.l10n.dropToDelete,
+                  style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Riga della lista: avatar, mittente, data, oggetto, icone stato.
 class MessageTile extends StatelessWidget {
   const MessageTile({
@@ -302,11 +461,15 @@ class MessageTile extends StatelessWidget {
     required this.message,
     required this.selected,
     required this.onTap,
+    this.onSecondaryTap,
   });
 
   final MimeMessage message;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Tasto destro, con la posizione del puntatore.
+  final ValueChanged<Offset>? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -315,28 +478,38 @@ class MessageTile extends StatelessWidget {
     final sender = senderLabel(message);
     final date = message.decodeDate();
     final hasAttachments = message.body != null && message.hasAttachments();
+    final radius = BorderRadius.circular(10);
+    Widget status(IconData icon, Color color) => Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Icon(icon, size: 16, color: color),
+    );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? c.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
+        color: selected
+            ? Color.alphaBlend(c.accent.withValues(alpha: 0.13), c.surface)
+            : Colors.transparent,
+        borderRadius: radius,
         child: InkWell(
+          borderRadius: radius,
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                  color: selected ? c.accent : Colors.transparent,
-                  width: 3,
-                ),
-              ),
-            ),
+          onSecondaryTapUp: onSecondaryTap == null
+              ? null
+              : (d) => onSecondaryTap!(d.globalPosition),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 11, 12, 11),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Avatar(name: sender, email: senderEmail(message)),
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(right: 7),
+                  decoration: BoxDecoration(
+                    color: unread ? c.accent : Colors.transparent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Avatar(name: sender, email: senderEmail(message), size: 38),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -344,16 +517,6 @@ class MessageTile extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          if (unread)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: BoxDecoration(
-                                color: c.accent,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
                           Expanded(
                             child: Text(
                               sender,
@@ -369,11 +532,17 @@ class MessageTile extends StatelessWidget {
                             ),
                           ),
                           if (date != null)
-                            Text(
-                              formatEmailDate(date),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: c.textMuted,
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Text(
+                                formatEmailDate(date),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: unread ? c.accent : c.textMuted,
+                                  fontWeight: unread
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
                               ),
                             ),
                         ],
@@ -384,10 +553,10 @@ class MessageTile extends StatelessWidget {
                           Expanded(
                             child: Text(
                               subjectLabel(message),
-                              maxLines: 2,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 height: 1.3,
                                 color: unread ? c.text : c.textMuted,
                                 fontWeight: unread
@@ -396,33 +565,12 @@ class MessageTile extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (hasAttachments)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 6),
-                              child: Icon(
-                                Icons.attach_file_rounded,
-                                size: 16,
-                                color: c.textMuted,
-                              ),
-                            ),
-                          if (message.isFlagged)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: Icon(
-                                Icons.star_rounded,
-                                size: 17,
-                                color: c.accent,
-                              ),
-                            ),
                           if (message.isAnswered)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: Icon(
-                                Icons.reply_rounded,
-                                size: 16,
-                                color: c.textMuted,
-                              ),
-                            ),
+                            status(Icons.reply_rounded, c.textMuted),
+                          if (hasAttachments)
+                            status(Icons.attach_file_rounded, c.textMuted),
+                          if (message.isFlagged)
+                            status(Icons.star_rounded, MailColors.star),
                         ],
                       ),
                     ],

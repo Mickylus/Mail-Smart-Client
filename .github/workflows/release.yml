@@ -1,0 +1,123 @@
+# Pubblica una nuova versione su GitHub Releases.
+#
+# Modo normale: scheda Actions > "Pubblica versione" > Run workflow, e scegli
+# quale numero aumentare (0.1.1 -> patch 0.1.2, minor 0.2.0, major 1.0.0).
+# In alternativa:  git tag v0.2.0 && git push origin v0.2.0
+#
+# Il numero di versione viene dal tag, non da pubspec.yaml. Tag e release
+# nascono solo alla fine: se test o build falliscono non resta nulla a metà.
+name: Pubblica versione
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Quale numero aumentare
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# Una versione alla volta, senza interrompere quella in corso.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: v
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: bash .github/scripts/next_version.sh >> "$GITHUB_OUTPUT"
+
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    needs: [version, test]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Compila l'app
+        run: flutter build windows --release --build-name=$env:VERSION --build-number=${{ github.run_number }}
+
+      - name: Crea l'installer
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup *\ISCC.exe" |
+            Sort-Object { $_.VersionInfo.FileVersionRaw } | Select-Object -Last 1
+          if (-not $iscc) { throw "Inno Setup non trovato" }
+          & $iscc.FullName installer\mail_smart.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup: errore $LASTEXITCODE" }
+
+      # Nomi fissi: il link .../releases/latest/download/MailSmart-Setup.exe
+      # porta sempre all'ultima versione.
+      - name: Prepara i file
+        run: |
+          $release = "build\windows\x64\runner\Release"
+          "msvcp140", "vcruntime140", "vcruntime140_1" | ForEach-Object {
+            Copy-Item "C:\Windows\System32\$_.dll" $release
+          }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item installer\Output\MailSmart-Setup.exe dist
+          Compress-Archive "$release\*" dist\MailSmart-Portable.zip
+          $sums = Get-ChildItem dist -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          }
+          $sums | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+          $sums
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [version, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+      - name: Crea tag e release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Windows**: scarica `MailSmart-Setup.exe` (installer) oppure `MailSmart-Portable.zip` (si estrae e si avvia, senza installazione).
+
+          `SHA256SUMS.txt` serve a verificare che i file scaricati siano integri.
+          NOTES
+          gh release create "v$VERSION" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Mail Smart $VERSION" \
+            --notes-file notes.md \
+            --generate-notes
