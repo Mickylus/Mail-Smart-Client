@@ -20,7 +20,7 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - **Toolbar and right-click menu** with the same commands: reply, forward, archive, delete, move, mark as read or unread, star. Ctrl+click and Shift+click select several messages.
 - **Drag and drop** messages onto a sidebar folder to move them, or onto Trash to delete them. Moves and deletions can be undone; deleting forever asks first.
 - **Resizable layout**: drag the edges between columns (double-click to reset) and the corner of the compose window. Sizes are remembered. Narrow windows switch to an icon sidebar, then to a single column.
-- **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background.
+- **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background. Panels are slightly transparent, so the background shows through.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
 - Light theme, dark theme, or follow the system.
@@ -36,6 +36,8 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - Sending closes the compose window right away and continues in the background. If it fails, the draft reopens with its text and attachments. The copy in Sent is saved afterwards on a separate connection.
 - Opening a message downloads its text and inline images, plus any part up to 512 KB. Larger attachments are fetched only when you open or save them, so a message with a 20 MB PDF opens right away.
 - The last 40 opened messages are kept in memory. Opening the same message twice at once triggers only one download.
+- The background is drawn once and kept as an image, not redrawn on every frame.
+- Each panel rebuilds only when its own data changes. While you drag a column edge, the open message keeps its width and is laid out again when you release.
 - Message HTML is prepared once per message, not on every redraw.
 - Image thumbnails are decoded at a reduced size. Images over 3 MB are not preloaded.
 - Sender logos are cached per domain, both in memory and across launches for domains that have no logo.

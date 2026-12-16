@@ -77,7 +77,7 @@
   <!-- ================= HERO ================= -->
   <div class="hero wrap">
     <a class="pill" id="latest-commit" href="https://github.com/Mickylus/Mail-Smart-Client/commits/main" target="_blank" rel="noopener"><b data-i18n="pillNew">Novità</b> <span data-i18n="pillText">vedi l'ultimo commit</span> <span aria-hidden="true">→</span></a>
-    <h1 data-i18n-html="heroTitle">La tua posta, <em>in locale</em>.</h1>
+    <h1 data-i18n-html="heroTitle">Email più smart, <em>zero cloud</em>.</h1>
     <p class="lead" data-i18n="heroLead">Un client email veloce e riservato. Funziona con Gmail, iCloud, Yahoo e con qualsiasi casella IMAP, anche quella aziendale. Le tue password restano sul tuo computer.</p>
     <div class="cta">
       <a class="btn btn-primary" href="#download">
@@ -91,9 +91,13 @@
     <div class="stage">
 
       <div class="app" id="app" aria-hidden="true">
+        <div class="a-bar">
+          <div class="a-compose">✎ <span data-i18n="mCompose">Scrivi</span></div>
+          <span data-i18n="mReply">Rispondi</span><span data-i18n="mForward">Inoltra</span><span data-i18n="mArchive">Archivia</span><span data-i18n="mDelete">Elimina</span>
+          <div class="a-search" data-i18n="mSearch">Cerca nella posta…</div>
+        </div>
         <aside class="a-side">
           <div class="a-word"><i></i>Mail Smart</div>
-          <div class="a-compose">✎ <span data-i18n="mCompose">Scrivi</span></div>
           <div class="a-item on"><span data-i18n="mInbox">Posta in arrivo</span><b>4</b></div>
           <div class="a-item"><span data-i18n="mStarred">Speciali</span></div>
           <div class="a-item"><span data-i18n="mSent">Inviati</span></div>
@@ -105,7 +109,7 @@
           <div class="a-item soon"><span data-i18n="mEvents">Eventi rilevati</span><small>Coming soon</small></div>
         </aside>
         <div class="a-list">
-          <div class="a-search" data-i18n="mSearch">Cerca nella posta…</div>
+          <div class="a-title" data-i18n="mInbox">Posta in arrivo</div>
           <div class="a-chips"><span class="on" data-i18n="mAll">Tutte</span><span data-i18n="mUnread">Non lette</span><span data-i18n="mStarred">Speciali</span></div>
           <div class="a-mail sel"><span class="a-av" style="background:#7A8B6F">GR</span><div><b>Giulia Rossi</b><p data-i18n="m1">Bozza del progetto e prossimi passi</p></div><time>10:42</time></div>
           <div class="a-mail"><span class="a-av" style="background:#9C6B4E">LB</span><div><b>Luca Bianchi</b><p data-i18n="m2">Foto del weekend in allegato</p></div><time>09:15</time></div>
@@ -114,7 +118,6 @@
           <div class="a-mail"><span class="a-av" style="background:#B08A3E">MC</span><div><b>Marco Conti</b><p data-i18n="m5">Re: biglietti per Lisbona</p></div><time data-i18n="mSun">dom</time></div>
         </div>
         <div class="a-read">
-          <div class="a-tools"><span data-i18n="mReply">Rispondi</span><span data-i18n="mForward">Inoltra</span><span data-i18n="mMove">Sposta in…</span></div>
           <h4 data-i18n="m1">Bozza del progetto e prossimi passi</h4>
           <div class="a-from"><span class="a-av" style="background:#7A8B6F">GR</span><div><b>Giulia Rossi</b><div style="color:var(--a-muted)">giulia@studio.example</div></div></div>
           <div class="line" style="width:92%"></div><div class="line" style="width:86%"></div><div class="line" style="width:64%"></div>
@@ -174,6 +177,16 @@
           <h3 data-i18n="f6t">Italiano e inglese</h3>
           <p data-i18n="f6p">L'interfaccia segue la lingua del sistema, oppure la scegli tu dalle impostazioni.</p>
         </div>
+        <div class="card">
+          <div class="ic" style="--c: var(--done)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15c3-3 6-3 9 0s6 3 9 0M3 10c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+          <h3 data-i18n="f7t">11 sfondi</h3>
+          <p data-i18n="f7p">Onde, esagoni, curve di livello, sfumature. I riquadri sono leggermente trasparenti e lasciano intravedere quello che scegli.</p>
+        </div>
+        <div class="card">
+          <div class="ic" style="--c: var(--attention)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></div>
+          <h3 data-i18n="f8t">Trascina e annulla</h3>
+          <p data-i18n="f8p">Trascina una o più email su una cartella per spostarle, o sul Cestino per eliminarle. Se sbagli, puoi annullare.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -189,6 +202,7 @@
           <li data-i18n="spd1">Le ultime email aperte restano in memoria: riaprirle è istantaneo.</li>
           <li data-i18n="spd2">Le nuove email arrivano in tempo reale, senza aggiornare.</li>
           <li data-i18n="spd3">Le anteprime delle immagini sono leggere e non rallentano la lista.</li>
+          <li data-i18n="spd4">Puoi ridimensionare le colonne in modo fluido, anche con un'email lunga aperta.</li>
         </ul>
       </div>
       <div class="speed" aria-hidden="true">

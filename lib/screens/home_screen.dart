@@ -123,6 +123,9 @@ class _MailHomeState extends State<_MailHome> {
   late final AppLifecycleListener _lifecycle;
   String? _path;
 
+  /// Si sta trascinando il bordo di una colonna.
+  final _resizing = ValueNotifier(false);
+
   MailService get _s => widget.service;
 
   @override
@@ -162,6 +165,7 @@ class _MailHomeState extends State<_MailHome> {
     _s.onNotice = null;
     _lifecycle.dispose();
     _selection.dispose();
+    _resizing.dispose();
     super.dispose();
   }
 
@@ -214,6 +218,7 @@ class _MailHomeState extends State<_MailHome> {
             onGone: () => Navigator.of(page).maybePop(),
           );
           return Scaffold(
+            backgroundColor: page.colors.surface,
             appBar: AppBar(
               titleSpacing: 0,
               title: SingleChildScrollView(
@@ -257,6 +262,23 @@ class _MailHomeState extends State<_MailHome> {
     );
   }
 
+  ResizeHandle _handle({
+    required double width,
+    required ValueChanged<double> onResize,
+    required VoidCallback onReset,
+  }) => ResizeHandle(
+    width: width,
+    onResize: (v) {
+      _resizing.value = true;
+      onResize(v);
+    },
+    onEnd: () {
+      _resizing.value = false;
+      LayoutPrefs.instance.save();
+    },
+    onReset: onReset,
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -264,24 +286,54 @@ class _MailHomeState extends State<_MailHome> {
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth >= LayoutPrefs.singlePaneBelow) {
+          // Ogni pannello ascolta solo ciò che gli serve. Sono creati qui,
+          // fuori dal builder delle larghezze: trascinando un bordo cambiano
+          // misura senza ricostruirsi.
+          final toolbar = ListenableBuilder(
+            listenable: Listenable.merge([_s, _selection]),
+            builder: (context, _) => MailToolbar(
+              service: _s,
+              actions: _actions,
+              selection: _selection.items,
+              onToggleSidebar: box.maxWidth < LayoutPrefs.railBelow
+                  ? null
+                  : prefs.toggleCollapsed,
+            ),
+          );
+          Widget sidebarPanel({required bool rail}) => Panel(
+            color: c.sidebar,
+            opacity: sidebarOpacity,
+            child: _sidebar(rail: rail),
+          );
+          final sidebar = sidebarPanel(rail: false);
+          final rail = sidebarPanel(rail: true);
+          final list = Panel(
+            child: MessageListPane(
+              service: _s,
+              selection: _selection,
+              actions: _actions,
+            ),
+          );
+          final reader = Panel(
+            child: FreezeWidth(
+              frozen: _resizing,
+              child: ListenableBuilder(
+                listenable: _selection,
+                builder: (context, _) => _reader(),
+              ),
+            ),
+          );
           return Scaffold(
             body: AppBackdrop(
               child: ListenableBuilder(
-                listenable: Listenable.merge([prefs, _s, _selection]),
+                listenable: prefs,
                 builder: (context, _) {
                   final w = prefs.widthsFor(box.maxWidth);
                   return Padding(
                     padding: const EdgeInsets.all(panelGap),
                     child: Column(
                       children: [
-                        MailToolbar(
-                          service: _s,
-                          actions: _actions,
-                          selection: _selection.items,
-                          onToggleSidebar: box.maxWidth < LayoutPrefs.railBelow
-                              ? null
-                              : prefs.toggleCollapsed,
-                        ),
+                        toolbar,
                         const SizedBox(height: panelGap),
                         Expanded(
                           child: Row(
@@ -289,37 +341,23 @@ class _MailHomeState extends State<_MailHome> {
                             children: [
                               SizedBox(
                                 width: w.sidebar,
-                                child: Panel(
-                                  color: c.sidebar,
-                                  child: _sidebar(rail: w.rail),
-                                ),
+                                child: w.rail ? rail : sidebar,
                               ),
                               if (w.rail)
                                 const SizedBox(width: panelGap)
                               else
-                                ResizeHandle(
+                                _handle(
                                   width: w.sidebar,
                                   onResize: prefs.resizeSidebar,
-                                  onEnd: prefs.save,
                                   onReset: prefs.resetSidebar,
                                 ),
-                              SizedBox(
-                                width: w.list,
-                                child: Panel(
-                                  child: MessageListPane(
-                                    service: _s,
-                                    selection: _selection,
-                                    actions: _actions,
-                                  ),
-                                ),
-                              ),
-                              ResizeHandle(
+                              SizedBox(width: w.list, child: list),
+                              _handle(
                                 width: w.list,
                                 onResize: prefs.resizeList,
-                                onEnd: prefs.save,
                                 onReset: prefs.resetList,
                               ),
-                              Expanded(child: Panel(child: _reader())),
+                              Expanded(child: reader),
                             ],
                           ),
                         ),

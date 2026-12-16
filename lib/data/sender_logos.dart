@@ -36,6 +36,8 @@ class SenderLogos extends ChangeNotifier {
   /// Loghi già scaricati, leggibili in modo sincrono (niente sfarfallio).
   final Map<String, SenderLogo> _ready = {};
   Set<String> _missing = {};
+  Timer? _saveMissing;
+  static final _noLogo = Future<SenderLogo?>.value();
   HttpClient? _http;
 
   /// Provider di posta personale: il loro logo non dice chi è il mittente.
@@ -116,9 +118,9 @@ class SenderLogos extends ChangeNotifier {
   }
 
   Future<SenderLogo?> logoFor(String email) {
-    if (!_enabled || kIsWeb) return Future.value(null);
+    if (!_enabled || kIsWeb) return _noLogo;
     final domain = brandDomain(email);
-    if (domain == null || _missing.contains(domain)) return Future.value(null);
+    if (domain == null || _missing.contains(domain)) return _noLogo;
     return _cache.putIfAbsent(domain, () => _find(domain));
   }
 
@@ -133,7 +135,7 @@ class SenderLogos extends ChangeNotifier {
     try {
       final logo = await _bimi(domain) ?? await _favicon(domain);
       if (logo == null) {
-        unawaited(_rememberMissing(domain));
+        _rememberMissing(domain);
       } else {
         _ready[domain] = logo;
       }
@@ -209,11 +211,16 @@ class SenderLogos extends ChangeNotifier {
     }
   }
 
-  Future<void> _rememberMissing(String domain) async {
+  /// Si salva una volta sola per gruppo di domini: ogni scrittura delle
+  /// preferenze riscrive tutto il file e blocca l'interfaccia.
+  void _rememberMissing(String domain) {
     _missing.add(domain);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_missingKey, _missing.take(2000).toList());
-    } catch (_) {}
+    _saveMissing?.cancel();
+    _saveMissing = Timer(const Duration(seconds: 3), () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(_missingKey, _missing.take(2000).toList());
+      } catch (_) {}
+    });
   }
 }

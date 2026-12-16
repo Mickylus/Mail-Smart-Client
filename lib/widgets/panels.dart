@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
@@ -5,12 +6,23 @@ import '../theme/palette.dart';
 /// Spazio tra i pannelli, dove si vede lo sfondo.
 const panelGap = 10.0;
 
-/// Pannello arrotondato appoggiato sullo sfondo.
+/// Opacità dei pannelli: lo sfondo si intravede, il testo resta leggibile.
+/// La barra laterale è scura anche nel tema chiaro, quindi serve più piena.
+const panelOpacity = 0.66;
+const sidebarOpacity = 0.84;
+
+/// Pannello arrotondato, leggermente trasparente, appoggiato sullo sfondo.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.color});
+  const Panel({
+    super.key,
+    required this.child,
+    this.color,
+    this.opacity = panelOpacity,
+  });
 
   final Widget child;
   final Color? color;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -24,11 +36,13 @@ class Panel extends StatelessWidget {
             color: Color(0x14000000),
             blurRadius: 12,
             offset: Offset(0, 2),
+            // Solo fuori dal bordo: dentro scurirebbe il pannello trasparente.
+            blurStyle: BlurStyle.outer,
           ),
         ],
       ),
       child: Material(
-        color: color ?? c.surface,
+        color: (color ?? c.surface).withValues(alpha: opacity),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
@@ -38,6 +52,42 @@ class Panel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Mentre [frozen] è vero lascia [child] alla larghezza che aveva: reimpaginare
+/// un'email lunga a ogni movimento del mouse farebbe andare a scatti.
+class FreezeWidth extends StatefulWidget {
+  const FreezeWidth({super.key, required this.frozen, required this.child});
+
+  final ValueListenable<bool> frozen;
+  final Widget child;
+
+  @override
+  State<FreezeWidth> createState() => _FreezeWidthState();
+}
+
+class _FreezeWidthState extends State<FreezeWidth> {
+  double? _width;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.frozen,
+    child: widget.child,
+    builder: (context, frozen, child) => LayoutBuilder(
+      builder: (context, box) {
+        final width = frozen ? _width ?? box.maxWidth : box.maxWidth;
+        _width = width;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            child: child,
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// Bordo trascinabile tra due colonne. Doppio clic = larghezza predefinita.

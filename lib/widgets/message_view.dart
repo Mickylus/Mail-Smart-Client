@@ -119,51 +119,45 @@ class _MessageViewState extends State<MessageView> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final s = widget.service;
     final m = widget.message;
-    return ColoredBox(
-      color: c.surface,
-      child: FutureBuilder<MimeMessage>(
-        future: _full,
-        builder: (context, snap) {
-          final full = snap.data;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: snap.hasError
-                    ? ErrorPanel(
-                        message: context.l10n.messageDownloadFailed(
-                          '${snap.error}',
-                        ),
-                        onRetry: () => setState(_load),
-                      )
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 860),
-                            child: _Content(
-                              envelope: m,
-                              full: full,
-                              service: s,
-                              onReply: full == null
-                                  ? null
-                                  : () => widget.onCompose(
-                                      ComposeMode.reply,
-                                      full,
-                                    ),
-                            ),
+    return FutureBuilder<MimeMessage>(
+      future: _full,
+      builder: (context, snap) {
+        final full = snap.data;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: snap.hasError
+                  ? ErrorPanel(
+                      message: context.l10n.messageDownloadFailed(
+                        '${snap.error}',
+                      ),
+                      onRetry: () => setState(_load),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 860),
+                          child: _Content(
+                            envelope: m,
+                            full: full,
+                            service: s,
+                            onReply: full == null
+                                ? null
+                                : () =>
+                                      widget.onCompose(ComposeMode.reply, full),
                           ),
                         ),
                       ),
-              ),
-            ],
-          );
-        },
-      ),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -145,11 +147,106 @@ class AppBackdrop extends StatelessWidget {
       ListenableBuilder(
         listenable: BackgroundController.instance,
         builder: (context, _) =>
-            BackgroundPreview(BackgroundController.instance.value),
+            _CachedBackground(BackgroundController.instance.value),
       ),
       child,
     ],
   );
+}
+
+/// Lo sfondo a tutta finestra, trasformato in immagine appena pronto.
+/// Ridisegnare migliaia di forme a ogni fotogramma rallenterebbe tutta l'app.
+class _CachedBackground extends StatefulWidget {
+  const _CachedBackground(this.background);
+
+  final AppBackground background;
+
+  @override
+  State<_CachedBackground> createState() => _CachedBackgroundState();
+}
+
+typedef _BackgroundKey = (AppBackground, Brightness, Size, double);
+
+class _CachedBackgroundState extends State<_CachedBackground> {
+  ui.Image? _image;
+  _BackgroundKey? _imageKey;
+  _BackgroundKey? _wanted;
+  bool _rendering = false;
+
+  /// Un'immagine alla volta: mentre si ridimensiona la finestra si disegnano
+  /// le forme, e alla fine si prepara solo l'ultima misura.
+  Future<void> _render() async {
+    if (_rendering) return;
+    _rendering = true;
+    try {
+      while (mounted && _wanted != null && _wanted != _imageKey) {
+        final key = _wanted!;
+        final (background, brightness, size, ratio) = key;
+        final recorder = ui.PictureRecorder();
+        _BackgroundPainter(
+          background,
+          brightness,
+          1,
+        ).paint(Canvas(recorder)..scale(ratio), size);
+        final picture = recorder.endRecording();
+        final ui.Image image;
+        try {
+          image = await picture.toImage(
+            (size.width * ratio).ceil(),
+            (size.height * ratio).ceil(),
+          );
+        } finally {
+          picture.dispose();
+        }
+        if (!mounted || key != _wanted) {
+          image.dispose();
+          continue;
+        }
+        final old = _image;
+        setState(() {
+          _image = image;
+          _imageKey = key;
+        });
+        old?.dispose();
+      }
+    } catch (e) {
+      // Resta il disegno diretto, solo più lento.
+      debugPrint('Sfondo non memorizzato: $e');
+    } finally {
+      _rendering = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final key = (widget.background, brightness, box.biggest, ratio);
+        _wanted = key;
+        if (key == _imageKey) {
+          return RepaintBoundary(
+            child: RawImage(
+              image: _image,
+              scale: ratio,
+              fit: BoxFit.none,
+              alignment: Alignment.topLeft,
+              filterQuality: FilterQuality.none,
+            ),
+          );
+        }
+        if (!box.biggest.isEmpty) unawaited(_render());
+        return BackgroundPreview(widget.background);
+      },
+    );
+  }
 }
 
 /// Un singolo sfondo: anche anteprima nelle Impostazioni, con [scale] ridotta.

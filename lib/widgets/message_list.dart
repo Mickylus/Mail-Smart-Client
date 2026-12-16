@@ -83,91 +83,85 @@ class _MessageListPaneState extends State<MessageListPane> {
             : box == null
             ? context.l10n.mailFallbackTitle
             : mailboxLabel(box);
-        return ColoredBox(
-          color: c.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (widget.onMenu != null) ...[
-                          IconButton(
-                            tooltip: context.l10n.menu,
-                            onPressed: widget.onMenu,
-                            icon: Icon(Icons.menu_rounded, color: c.text),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.onMenu != null) ...[
+                        IconButton(
+                          tooltip: context.l10n.menu,
+                          onPressed: widget.onMenu,
+                          icon: Icon(Icons.menu_rounded, color: c.text),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: headingFont(fontSize: 20, color: c.text),
+                        ),
+                      ),
+                      if (s.unreadLoaded > 0 && s.searchQuery == null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
                           child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: headingFont(fontSize: 20, color: c.text),
+                            context.l10n.unreadCount(s.unreadLoaded),
+                            style: TextStyle(fontSize: 13, color: c.textMuted),
                           ),
                         ),
-                        if (s.unreadLoaded > 0 && s.searchQuery == null)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4),
-                            child: Text(
-                              context.l10n.unreadCount(s.unreadLoaded),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: c.textMuted,
-                              ),
-                            ),
-                          ),
-                        if (widget.onMenu != null)
-                          IconButton(
-                            tooltip: context.l10n.refresh,
-                            onPressed: s.isConnected ? s.refresh : null,
-                            icon: const Icon(Icons.refresh_rounded),
-                          ),
-                      ],
-                    ),
-                    if (widget.onMenu != null) ...[
-                      const SizedBox(height: 10),
-                      MailSearchField(service: s),
+                      if (widget.onMenu != null)
+                        IconButton(
+                          tooltip: context.l10n.refresh,
+                          onPressed: s.isConnected ? s.refresh : null,
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
                     ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final f in ListFilter.values)
-                          _FilterChip(
-                            label: switch (f) {
-                              ListFilter.all => context.l10n.filterAll,
-                              ListFilter.unread => context.l10n.filterUnread,
-                              ListFilter.flagged => context.l10n.filterStarred,
-                            },
-                            selected: s.filter == f,
-                            onTap: () => s.setFilter(f),
-                          ),
-                        Tooltip(
-                          message: context.l10n.aiComingSoonTooltip,
-                          child: _FilterChip(
-                            label: context.l10n.filterWithEvents,
-                            disabled: true,
-                          ),
-                        ),
-                      ],
-                    ),
+                  ),
+                  if (widget.onMenu != null) ...[
+                    const SizedBox(height: 10),
+                    MailSearchField(service: s),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final f in ListFilter.values)
+                        _FilterChip(
+                          label: switch (f) {
+                            ListFilter.all => context.l10n.filterAll,
+                            ListFilter.unread => context.l10n.filterUnread,
+                            ListFilter.flagged => context.l10n.filterStarred,
+                          },
+                          selected: s.filter == f,
+                          onTap: () => s.setFilter(f),
+                        ),
+                      Tooltip(
+                        message: context.l10n.aiComingSoonTooltip,
+                        child: _FilterChip(
+                          label: context.l10n.filterWithEvents,
+                          disabled: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              Expanded(child: _buildList(context, s)),
-              if (_dragging && widget.onMenu != null)
-                _TrashDropZone(
-                  onDrop: (list) => widget.actions.delete(context, list),
-                ),
-            ],
-          ),
+            ),
+            Expanded(child: _buildList(context, s)),
+            if (_dragging && widget.onMenu != null)
+              _TrashDropZone(
+                onDrop: (list) => widget.actions.delete(context, list),
+              ),
+          ],
         );
       },
     );
@@ -486,9 +480,7 @@ class MessageTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected
-            ? Color.alphaBlend(c.accent.withValues(alpha: 0.13), c.surface)
-            : Colors.transparent,
+        color: selected ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
