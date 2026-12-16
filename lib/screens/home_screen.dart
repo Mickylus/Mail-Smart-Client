@@ -2,6 +2,7 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/account_store.dart';
 import '../data/layout_prefs.dart';
@@ -126,12 +127,17 @@ class _MailHomeState extends State<_MailHome> {
   /// Si sta trascinando il bordo di una colonna.
   final _resizing = ValueNotifier(false);
 
+  /// L'email aperta occupa tutta la finestra, senza elenco e barra laterale.
+  final _fullScreen = ValueNotifier(false);
+
   MailService get _s => widget.service;
 
   @override
   void initState() {
     super.initState();
     _s.addListener(_onService);
+    _selection.addListener(_onSelection);
+    HardwareKeyboard.instance.addHandler(_onKey);
     _s.onNotice = (text) {
       if (mounted) showInfo(context, text);
     };
@@ -149,7 +155,29 @@ class _MailHomeState extends State<_MailHome> {
     }
   }
 
+  /// Eliminata, spostata o chiusa l'email aperta, si torna all'elenco.
+  void _onSelection() {
+    if (_selection.opened == null) _fullScreen.value = false;
+  }
+
+  void _toggleFullScreen() =>
+      _fullScreen.value = !_fullScreen.value && _selection.opened != null;
+
+  /// Esc esce dallo schermo intero, se sopra non c'è un menu o una finestra.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !_fullScreen.value ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    _fullScreen.value = false;
+    return true;
+  }
+
   void _onService() {
+    // I risultati di una ricerca compaiono nell'elenco.
+    if (_s.searching) _fullScreen.value = false;
     final path = _s.currentMailbox?.path;
     if (path != _path) {
       _path = path;
@@ -162,10 +190,12 @@ class _MailHomeState extends State<_MailHome> {
   @override
   void dispose() {
     _s.removeListener(_onService);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _s.onNotice = null;
     _lifecycle.dispose();
     _selection.dispose();
     _resizing.dispose();
+    _fullScreen.dispose();
     super.dispose();
   }
 
@@ -252,6 +282,7 @@ class _MailHomeState extends State<_MailHome> {
         key: ValueKey(open.uid ?? open.sequenceId),
         service: _s,
         message: open,
+        centered: _fullScreen.value,
         onCompose: (mode, full) =>
             openCompose(context, _s, mode: mode, original: full),
       );
@@ -290,7 +321,7 @@ class _MailHomeState extends State<_MailHome> {
           // fuori dal builder delle larghezze: trascinando un bordo cambiano
           // misura senza ricostruirsi.
           final toolbar = ListenableBuilder(
-            listenable: Listenable.merge([_s, _selection]),
+            listenable: Listenable.merge([_s, _selection, _fullScreen]),
             builder: (context, _) => MailToolbar(
               service: _s,
               actions: _actions,
@@ -298,6 +329,10 @@ class _MailHomeState extends State<_MailHome> {
               onToggleSidebar: box.maxWidth < LayoutPrefs.railBelow
                   ? null
                   : prefs.toggleCollapsed,
+              fullScreen: _fullScreen.value,
+              onToggleFullScreen: _selection.opened == null
+                  ? null
+                  : _toggleFullScreen,
             ),
           );
           Widget sidebarPanel({required bool rail}) => Panel(
@@ -312,13 +347,14 @@ class _MailHomeState extends State<_MailHome> {
               service: _s,
               selection: _selection,
               actions: _actions,
+              onDoubleClick: _toggleFullScreen,
             ),
           );
           final reader = Panel(
             child: FreezeWidth(
               frozen: _resizing,
               child: ListenableBuilder(
-                listenable: _selection,
+                listenable: Listenable.merge([_selection, _fullScreen]),
                 builder: (context, _) => _reader(),
               ),
             ),
@@ -326,7 +362,7 @@ class _MailHomeState extends State<_MailHome> {
           return Scaffold(
             body: AppBackdrop(
               child: ListenableBuilder(
-                listenable: prefs,
+                listenable: Listenable.merge([prefs, _fullScreen]),
                 builder: (context, _) {
                   final w = prefs.widthsFor(box.maxWidth);
                   return Padding(
@@ -339,23 +375,36 @@ class _MailHomeState extends State<_MailHome> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              SizedBox(
-                                width: w.sidebar,
-                                child: w.rail ? rail : sidebar,
-                              ),
-                              if (w.rail)
-                                const SizedBox(width: panelGap)
-                              else
-                                _handle(
-                                  width: w.sidebar,
-                                  onResize: prefs.resizeSidebar,
-                                  onReset: prefs.resetSidebar,
+                              // Nascosti ma vivi: tornando indietro l'elenco
+                              // è allo stesso punto di prima.
+                              Visibility(
+                                visible: !_fullScreen.value,
+                                maintainState: true,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SizedBox(
+                                      width: w.sidebar,
+                                      child: w.rail ? rail : sidebar,
+                                    ),
+                                    if (w.rail)
+                                      const SizedBox(width: panelGap)
+                                    else
+                                      _handle(
+                                        width: w.sidebar,
+                                        onResize: prefs.resizeSidebar,
+                                        onReset: prefs.resetSidebar,
+                                      ),
+                                    SizedBox(width: w.list, child: list),
+                                    _handle(
+                                      width: w.list,
+                                      onResize: prefs.resizeList,
+                                      onReset: prefs.resetList,
+                                    ),
+                                  ],
                                 ),
-                              SizedBox(width: w.list, child: list),
-                              _handle(
-                                width: w.list,
-                                onResize: prefs.resizeList,
-                                onReset: prefs.resetList,
                               ),
                               Expanded(child: reader),
                             ],

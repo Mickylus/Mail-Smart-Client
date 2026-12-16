@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/mail_selection.dart';
 import '../data/mail_service.dart';
+import '../data/message_window.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
@@ -21,6 +22,7 @@ class MessageListPane extends StatefulWidget {
     required this.selection,
     required this.actions,
     this.onOpen,
+    this.onDoubleClick,
     this.onMenu,
   });
 
@@ -30,6 +32,9 @@ class MessageListPane extends StatefulWidget {
 
   /// Se presente, il clic apre il messaggio qui invece di selezionarlo.
   final ValueChanged<MimeMessage>? onOpen;
+
+  /// Doppio clic su un'email, già selezionata dal primo.
+  final VoidCallback? onDoubleClick;
 
   /// Se presente (layout stretto) mostra il pulsante che apre il menu.
   final VoidCallback? onMenu;
@@ -42,15 +47,32 @@ class _MessageListPaneState extends State<MessageListPane> {
   final _scroll = ScrollController();
   bool _dragging = false;
 
+  /// Ultimo clic semplice. Il doppio clic si riconosce da qui: con
+  /// `onDoubleTap` ogni clic singolo arriverebbe in ritardo.
+  (MimeMessage, DateTime)? _lastClick;
+
   void _tap(MimeMessage m) {
     final open = widget.onOpen;
     if (open != null) return open(m);
     final keys = HardwareKeyboard.instance;
+    final toggle = keys.isControlPressed || keys.isMetaPressed;
+    final range = keys.isShiftPressed;
+    final now = DateTime.now();
+    final last = _lastClick;
+    _lastClick = toggle || range ? null : (m, now);
+    if (_lastClick != null &&
+        last != null &&
+        sameMessage(last.$1, m) &&
+        now.difference(last.$2) < kDoubleTapTimeout) {
+      _lastClick = null;
+      widget.onDoubleClick?.call();
+      return;
+    }
     widget.selection.click(
       m,
       widget.service.messages,
-      toggle: keys.isControlPressed || keys.isMetaPressed,
-      range: keys.isShiftPressed,
+      toggle: toggle,
+      range: range,
     );
   }
 

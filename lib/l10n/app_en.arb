@@ -202,6 +202,8 @@
   "markedRead": "Marked as read",
   "open": "Open",
   "collapseSidebar": "Collapse or expand the sidebar",
+  "fullScreen": "Full screen",
+  "exitFullScreen": "Back to the list (Esc)",
   "dropToDelete": "Drop here to delete",
   "selectionHint": "Right-click the messages or use the toolbar to manage them together.",
   "clearSelection": "Clear selection",

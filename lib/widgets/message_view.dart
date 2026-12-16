@@ -14,32 +14,19 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
+import '../utils/html_text.dart';
 import 'common.dart';
 
 /// Testo semplice di un messaggio (per citazioni nelle risposte).
 String plainTextOf(MimeMessage m) {
   final plain = m.decodeTextPlainPart();
-  if (plain != null && plain.trim().isNotEmpty) return plain.trim();
-  final html = m.decodeTextHtmlPart();
-  if (html == null) return '';
-  return html
-      .replaceAll(
-        RegExp(r'<(style|script)[^>]*>[\s\S]*?</\1>', caseSensitive: false),
-        '',
-      )
-      .replaceAll(
-        RegExp(r'<br\s*/?>|</p>|</div>|</tr>|</h\d>', caseSensitive: false),
-        '\n',
-      )
-      .replaceAll(RegExp(r'<[^>]+>'), '')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&amp;', '&')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-      .trim();
+  if (plain != null && plain.trim().isNotEmpty) {
+    return plain
+        .replaceAll(RegExp(r'[ \t]*\r?\n'), '\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+  }
+  return htmlToText(m.decodeTextHtmlPart() ?? '');
 }
 
 /// Sostituisce le immagini incorporate (`src="cid:..."`) con data URI,
@@ -86,6 +73,7 @@ class MessageView extends StatefulWidget {
     required this.service,
     required this.message,
     required this.onCompose,
+    this.centered = false,
   });
 
   final MailService service;
@@ -93,6 +81,9 @@ class MessageView extends StatefulWidget {
 
   /// Apre l'editor per rispondere / inoltrare. Riceve il contenuto completo.
   final void Function(ComposeMode mode, MimeMessage full) onCompose;
+
+  /// A schermo intero il testo sta al centro, non contro il bordo sinistro.
+  final bool centered;
 
   @override
   State<MessageView> createState() => _MessageViewState();
@@ -139,7 +130,9 @@ class _MessageViewState extends State<MessageView> {
                   : SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
                       child: Align(
-                        alignment: Alignment.topLeft,
+                        alignment: widget.centered
+                            ? Alignment.topCenter
+                            : Alignment.topLeft,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 860),
                           child: _Content(

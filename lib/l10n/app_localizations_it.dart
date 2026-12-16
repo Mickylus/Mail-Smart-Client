@@ -591,6 +591,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get collapseSidebar => 'Riduci o espandi la barra laterale';
 
   @override
+  String get fullScreen => 'Schermo intero';
+
+  @override
+  String get exitFullScreen => 'Torna all\'elenco (Esc)';
+
+  @override
   String get dropToDelete => 'Trascina qui per eliminare';
 
   @override

@@ -1127,6 +1127,18 @@ abstract class AppLocalizations {
   /// **'Collapse or expand the sidebar'**
   String get collapseSidebar;
 
+  /// No description provided for @fullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get fullScreen;
+
+  /// No description provided for @exitFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list (Esc)'**
+  String get exitFullScreen;
+
   /// No description provided for @dropToDelete.
   ///
   /// In en, this message translates to:

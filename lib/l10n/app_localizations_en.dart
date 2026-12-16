@@ -590,6 +590,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collapseSidebar => 'Collapse or expand the sidebar';
 
   @override
+  String get fullScreen => 'Full screen';
+
+  @override
+  String get exitFullScreen => 'Back to the list (Esc)';
+
+  @override
   String get dropToDelete => 'Drop here to delete';
 
   @override

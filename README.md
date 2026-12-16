@@ -20,6 +20,7 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - **Toolbar and right-click menu** with the same commands: reply, forward, archive, delete, move, mark as read or unread, star. Ctrl+click and Shift+click select several messages.
 - **Drag and drop** messages onto a sidebar folder to move them, or onto Trash to delete them. Moves and deletions can be undone; deleting forever asks first.
 - **Resizable layout**: drag the edges between columns (double-click to reset) and the corner of the compose window. Sizes are remembered. Narrow windows switch to an icon sidebar, then to a single column.
+- **Full-screen reading**: double-click an email, or use the button in the top bar, to hide the list and sidebar. Esc goes back.
 - **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background. Panels are slightly transparent, so the background shows through.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.

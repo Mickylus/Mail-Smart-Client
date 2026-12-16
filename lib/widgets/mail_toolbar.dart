@@ -15,6 +15,8 @@ class MailToolbar extends StatelessWidget {
     required this.actions,
     required this.selection,
     required this.onToggleSidebar,
+    required this.fullScreen,
+    required this.onToggleFullScreen,
   });
 
   final MailService service;
@@ -23,6 +25,12 @@ class MailToolbar extends StatelessWidget {
 
   /// Null quando la finestra è troppo stretta per la barra laterale intera.
   final VoidCallback? onToggleSidebar;
+
+  /// L'email aperta occupa tutta la finestra.
+  final bool fullScreen;
+
+  /// Null quando non c'è un'email aperta.
+  final VoidCallback? onToggleFullScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +41,14 @@ class MailToolbar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              if (onToggleSidebar != null) ...[
+              if (fullScreen) ...[
+                _ToolButton(
+                  icon: Icons.arrow_back_rounded,
+                  label: l.exitFullScreen,
+                  onPressed: onToggleFullScreen,
+                ),
+                const SizedBox(width: 4),
+              ] else if (onToggleSidebar != null) ...[
                 _ToolButton(
                   icon: Icons.menu_rounded,
                   label: l.collapseSidebar,
@@ -65,6 +80,13 @@ class MailToolbar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              _ToolButton(
+                icon: fullScreen
+                    ? Icons.close_fullscreen_rounded
+                    : Icons.open_in_full_rounded,
+                label: fullScreen ? l.exitFullScreen : l.fullScreen,
+                onPressed: onToggleFullScreen,
+              ),
               _ToolButton(
                 icon: Icons.refresh_rounded,
                 label: l.refresh,

@@ -182,6 +182,8 @@
   "markedRead": "Segnato come letto",
   "open": "Apri",
   "collapseSidebar": "Riduci o espandi la barra laterale",
+  "fullScreen": "Schermo intero",
+  "exitFullScreen": "Torna all'elenco (Esc)",
   "dropToDelete": "Trascina qui per eliminare",
   "selectionHint": "Usa il tasto destro o la barra in alto per gestirle insieme.",
   "clearSelection": "Deseleziona",

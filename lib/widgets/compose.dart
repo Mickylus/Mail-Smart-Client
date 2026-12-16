@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
+import '../utils/html_text.dart';
 import 'common.dart';
 import 'message_view.dart';
 
@@ -234,8 +235,7 @@ class _ComposeViewState extends State<ComposeView> {
         final header = date == null
             ? tr.replyHeaderNoDate(who)
             : tr.replyHeader(formatDayLong(date), formatTime(date), who);
-        final quoted = plainTextOf(o).split('\n').map((l) => '> $l').join('\n');
-        _body.text = '\n\n$header\n$quoted';
+        _startWith('\n\n$header\n${quoteText(plainTextOf(o))}');
       case ComposeMode.forward:
         final b = MessageBuilder.prepareForwardMessage(
           o,
@@ -245,17 +245,25 @@ class _ComposeViewState extends State<ComposeView> {
         _subject.text = b.subject ?? '';
         final date = o.decodeDate();
         final t = tr;
-        _body.text =
-            '\n\n${t.forwardHeader}\n'
-            '${t.fromLabel}: ${addressesLabel(o.from)}\n'
-            '${date == null ? '' : '${t.dateLabel}: ${formatDayLong(date)}, ${formatTime(date)}\n'}'
-            '${t.subjectLabel}: ${subjectLabel(o)}\n'
-            '${t.toLabel}: ${addressesLabel(o.to)}\n\n'
-            '${plainTextOf(o)}';
+        _startWith(
+          '\n\n${t.forwardHeader}\n'
+          '${t.fromLabel}: ${addressesLabel(o.from)}\n'
+          '${date == null ? '' : '${t.dateLabel}: ${formatDayLong(date)}, ${formatTime(date)}\n'}'
+          '${t.subjectLabel}: ${subjectLabel(o)}\n'
+          '${t.toLabel}: ${addressesLabel(o.to)}\n\n'
+          '${plainTextOf(o)}',
+        );
       case ComposeMode.newMessage:
         break;
     }
   }
+
+  /// Testo già pronto sotto il cursore: senza una posizione esplicita il
+  /// campo lo metterebbe in fondo, dopo tutta la citazione.
+  void _startWith(String text) => _body.value = TextEditingValue(
+    text: text,
+    selection: const TextSelection.collapsed(offset: 0),
+  );
 
   @override
   void dispose() {
