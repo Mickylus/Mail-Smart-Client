@@ -111,9 +111,9 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           cat > notes.md <<'NOTES'
-          **Windows**: scarica `MailSmart-Setup.exe` (installer) oppure `MailSmart-Portable.zip` (si estrae e si avvia, senza installazione).
+          **Windows**: download `MailSmart-Setup.exe` (installer) or `MailSmart-Portable.zip` (extract and run, no installation needed).
 
-          `SHA256SUMS.txt` serve a verificare che i file scaricati siano integri.
+          Use `SHA256SUMS.txt` to check that your downloads are intact.
           NOTES
           gh release create "v$VERSION" dist/* \
             --target "$GITHUB_SHA" \
