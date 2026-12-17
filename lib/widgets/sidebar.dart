@@ -44,7 +44,6 @@ class Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final upcoming = service.events.upcoming(DateTime.now()).length;
     Widget mailboxItem(Mailbox box, {Widget? menu}) {
       final selected = box.path == service.currentMailbox?.path;
       Widget item(bool over) => _NavItem(
@@ -159,7 +158,7 @@ class Sidebar extends StatelessWidget {
                         _NavItem(
                           icon: Icons.event_available_outlined,
                           label: context.l10n.detectedEvents,
-                          trailing: upcoming > 0 ? '$upcoming' : null,
+                          trailing: _upcomingLabel(service),
                           onTap: onEvents,
                         ),
                         _NavItem(
@@ -459,6 +458,12 @@ class _AccountItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quanti eventi sono in programma; null se nessuno.
+String? _upcomingLabel(MailService service) {
+  final count = service.events.upcoming(DateTime.now()).length;
+  return count == 0 ? null : '$count';
 }
 
 /// Stato della connessione e dell'IA locale.

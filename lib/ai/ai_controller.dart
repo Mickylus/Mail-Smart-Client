@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'date_classifier.dart';
 import 'llama_classifier.dart';
+import 'windows.dart';
 
 /// Un modello da scaricare: versione fissa e impronta nota.
 @immutable
@@ -51,7 +52,7 @@ class AiController extends ChangeNotifier {
     DateClassifier? classifier,
   }) : model = model ?? _qwen,
        _directory = directory ?? _defaultDirectory,
-       supported = supported ?? Platform.isWindows {
+       supported = supported ?? canRunModel() {
     this.classifier = classifier ?? LlamaClassifier(() => _modelPath!);
   }
 
@@ -107,11 +108,14 @@ class AiController extends ChangeNotifier {
       debugPrint('IA locale non disponibile: $e');
     }
     notifyListeners();
+    // L'app era stata chiusa prima della fine del download.
+    if (_enabled && _status == AiStatus.absent) unawaited(download());
   }
 
   /// Attivandola per la prima volta si scarica il modello.
   Future<void> setEnabled(bool value) async {
     if (!supported || value == _enabled) return;
+    if (!value && _running != null) return cancel();
     _enabled = value;
     if (value) enabledSince = DateTime.now();
     notifyListeners();

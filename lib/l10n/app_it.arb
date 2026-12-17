@@ -161,7 +161,7 @@
   "aiVerifying": "Controllo del file…",
   "aiModelReady": "Modello scaricato ({size}). Le nuove email si analizzano quando il computer è collegato alla corrente, quella aperta sempre.",
   "aiDownloadFailed": "Download non riuscito. Controlla la connessione e lo spazio su disco.",
-  "aiOnlyWindows": "Per ora disponibile solo su Windows.",
+  "aiNotSupported": "Per ora serve Windows, con un processore che supporta AVX2 (quasi tutti dal 2013).",
   "aiRemoveModel": "Rimuovi il modello",
   "aiStatusOn": "IA locale attiva",
   "aiStatusOff": "IA locale spenta",

@@ -1007,11 +1007,11 @@ abstract class AppLocalizations {
   /// **'Download failed. Check your connection and disk space.'**
   String get aiDownloadFailed;
 
-  /// No description provided for @aiOnlyWindows.
+  /// No description provided for @aiNotSupported.
   ///
   /// In en, this message translates to:
-  /// **'Only available on Windows for now.'**
-  String get aiOnlyWindows;
+  /// **'For now it needs Windows and a processor with AVX2 (most since 2013).'**
+  String get aiNotSupported;
 
   /// No description provided for @aiRemoveModel.
   ///

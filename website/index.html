@@ -106,11 +106,11 @@
           <div class="a-item"><span data-i18n="mWork">Lavoro</span></div>
           <div class="a-item"><span data-i18n="mTravel">Viaggi</span></div>
           <div class="a-label">Smart</div>
-          <div class="a-item soon"><span data-i18n="mEvents">Eventi rilevati</span><small>Coming soon</small></div>
+          <div class="a-item"><span data-i18n="mEvents">Eventi rilevati</span><b>2</b></div>
         </aside>
         <div class="a-list">
           <div class="a-title" data-i18n="mInbox">Posta in arrivo</div>
-          <div class="a-chips"><span class="on" data-i18n="mAll">Tutte</span><span data-i18n="mUnread">Non lette</span><span data-i18n="mStarred">Speciali</span></div>
+          <div class="a-chips"><span class="on" data-i18n="mAll">Tutte</span><span data-i18n="mUnread">Non lette</span><span data-i18n="mStarred">Speciali</span><span data-i18n="mWithEvents">Con eventi</span></div>
           <div class="a-mail sel"><span class="a-av" style="background:#7A8B6F">GR</span><div><b>Giulia Rossi</b><p data-i18n="m1">Bozza del progetto e prossimi passi</p></div><time>10:42</time></div>
           <div class="a-mail"><span class="a-av" style="background:#9C6B4E">LB</span><div><b>Luca Bianchi</b><p data-i18n="m2">Foto del weekend in allegato</p></div><time>09:15</time></div>
           <div class="a-mail"><span class="a-av" style="background:#5E7391">ST</span><div><b data-i18n="m3n">Studio Tecnico</b><p data-i18n="m3">Preventivo aggiornato (PDF)</p></div><time data-i18n="mYesterday">Ieri</time></div>
@@ -225,22 +225,23 @@
         <li data-i18n="prv1">Le password sono nel portachiavi del sistema, mai in chiaro.</li>
         <li data-i18n="prv2">Contatti e impostazioni restano sul dispositivo.</li>
         <li data-i18n="prv3">Per i loghi viene inviato solo il dominio del mittente, mai l'indirizzo. E puoi spegnerli.</li>
+        <li data-i18n="prv5">L'IA gira sul tuo computer: il testo delle email non viene inviato a nessuno.</li>
         <li data-i18n="prv4">Nessuna pubblicità, nessun tracciamento.</li>
       </ul>
     </div>
   </section>
 
-  <!-- ================= IA (COMING SOON) ================= -->
+  <!-- ================= IA ================= -->
   <section id="ai">
     <div class="wrap">
       <div class="ai">
-        <div class="kicker" data-i18n="aiKicker">In arrivo</div>
-        <h2 style="font-size:clamp(30px,4vw,46px)"><span data-i18n="aiTitle">Intelligenza artificiale, sul tuo computer</span><span class="soon">Coming soon</span></h2>
-        <p style="font-size:18px;max-width:680px;margin-top:14px" data-i18n="aiLead">Stiamo preparando funzioni IA che girano in locale: le tue email non lasciano il dispositivo.</p>
+        <div class="kicker" data-i18n="aiKicker">Novità</div>
+        <h2 style="font-size:clamp(30px,4vw,46px)"><span data-i18n="aiTitle">Intelligenza artificiale, sul tuo computer</span></h2>
+        <p style="font-size:18px;max-width:680px;margin-top:14px" data-i18n="aiLead">Mail Smart trova appuntamenti e scadenze nelle email con un modello che gira sul tuo PC. La attivi tu dalle Impostazioni: il modello si scarica una volta sola (1,2 GB) e puoi rimuoverlo quando vuoi.</p>
         <div class="grid">
-          <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><h3 data-i18n="ai1t">Eventi rilevati</h3><p data-i18n="ai1p">Date e appuntamenti trovati nelle email, pronti da aggiungere al calendario.</p></div>
-          <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></div><h3 data-i18n="ai2t">Analisi dei PDF</h3><p data-i18n="ai2p">Il succo di preventivi, fatture e contratti allegati.</p></div>
-          <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg></div><h3 data-i18n="ai3t">Riassunti</h3><p data-i18n="ai3p">Le conversazioni lunghe in poche righe.</p></div>
+          <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><h3 data-i18n="ai1t">Eventi rilevati</h3><p data-i18n="ai1p">Visite, riunioni, bollette: ogni evento mostra la frase da cui viene. Lo aggiungi a Google Calendar o a un altro calendario con un clic.</p></div>
+          <div class="card next"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></div><h3><span data-i18n="ai2t">Analisi dei PDF</span><span class="soon">Coming soon</span></h3><p data-i18n="ai2p">Il succo di preventivi, fatture e contratti allegati.</p></div>
+          <div class="card next"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg></div><h3><span data-i18n="ai3t">Riassunti</span><span class="soon">Coming soon</span></h3><p data-i18n="ai3p">Le conversazioni lunghe in poche righe.</p></div>
         </div>
       </div>
     </div>
@@ -252,6 +253,8 @@
       <div class="sec-head"><div class="kicker" data-i18n="faqKicker">Domande</div><h2 data-i18n="faqTitle">Domande frequenti</h2></div>
       <details><summary data-i18n="q1">Funziona con Gmail?</summary><p data-i18n="a1">Sì. Gmail richiede una "password per le app": attiva la verifica in due passaggi e creala su myaccount.google.com/apppasswords. Lo stesso vale per iCloud e Yahoo.</p></details>
       <details><summary data-i18n="q2">E con Outlook o Hotmail?</summary><p data-i18n="a2">Non ancora: Microsoft richiede l'accesso OAuth, che arriverà in una prossima versione.</p></details>
+      <details><summary data-i18n="q6">Cosa serve per usare l'IA?</summary><p data-i18n="a6">Windows, un processore con AVX2 (quasi tutti dal 2013), 1,2 GB di spazio su disco e circa 2,5 GB di memoria libera. È spenta finché non la attivi, e il resto dell'app funziona anche senza.</p></details>
+      <details><summary data-i18n="q7">L'IA può sbagliare?</summary><p data-i18n="a7">Sì. Per questo ogni evento riporta la frase dell'email, e nulla finisce nel calendario senza un tuo clic.</p></details>
       <details><summary data-i18n="q3">Quanto costa?</summary><p data-i18n="a3">Mail Smart è gratuito.</p></details>
       <details><summary data-i18n="q4">Posso usare più account?</summary><p data-i18n="a4">Sì, aggiungi tutti gli account che vuoi e passa dall'uno all'altro dalla barra laterale.</p></details>
       <details><summary data-i18n="q5">C'è una versione web?</summary><p data-i18n="a5">No: IMAP e SMTP hanno bisogno di connessioni dirette che il browser non permette. Mail Smart è un'app da installare: oggi per Windows, presto anche per Mac, Linux e smartphone.</p></details>

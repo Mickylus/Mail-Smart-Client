@@ -174,7 +174,9 @@ section { padding: 96px 0; }
 .ai .kicker, .ai p { color: color-mix(in srgb, var(--on-ink) 70%, transparent); }
 .ai .soon { display: inline-block; color: #AB7DF8; border: 1px solid currentColor; border-radius: 99px; padding: 2px 12px; font-size: 12px; font-weight: 600; margin-left: 10px; vertical-align: middle; opacity: .8; }
 .ai .grid { margin-top: 36px; }
-.ai .card { background: color-mix(in srgb, var(--on-ink) 6%, transparent); border-color: color-mix(in srgb, var(--on-ink) 14%, transparent); opacity: .75; }
+.ai .card { background: color-mix(in srgb, var(--on-ink) 6%, transparent); border-color: color-mix(in srgb, var(--on-ink) 14%, transparent); }
+.ai .card.next { opacity: .75; }
+.ai .card h3 .soon { font-size: 11px; padding: 1px 9px; }
 .ai .card .ic { background: color-mix(in srgb, var(--on-ink) 10%, transparent); }
 .ai .card .ic svg { stroke: #AB7DF8; }
 .ai .card .ic { background: rgba(171,125,248,.14) !important; }

@@ -119,6 +119,29 @@ void main() {
     expect((ai.enabled, ai.status), (false, AiStatus.absent));
   });
 
+  test('app chiusa durante il download: al riavvio riprende', () async {
+    SharedPreferences.setMockInitialValues({'ai_enabled': true});
+    await file('prova.gguf.part').writeAsBytes(content.sublist(0, 1000));
+    final ai = controller();
+    await ai.load();
+    expect(ai.status, AiStatus.downloading);
+    await ai.download();
+    expect(ranges, ['bytes=1000-']);
+    expect(ai.isReady, isTrue);
+  });
+
+  test('spegnere l\'interruttore ferma il download', () async {
+    stall = true;
+    final ai = controller();
+    final done = ai.setEnabled(true);
+    while (ai.progress == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await ai.setEnabled(false);
+    await done.timeout(const Duration(seconds: 5));
+    expect((ai.enabled, ai.status), (false, AiStatus.absent));
+  });
+
   test('rimuovere cancella i file e spegne la funzione', () async {
     final ai = controller();
     await ai.setEnabled(true);
