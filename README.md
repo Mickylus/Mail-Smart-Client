@@ -3,7 +3,7 @@
 A Flutter email client for IMAP/SMTP accounts: Gmail, iCloud, Yahoo, Libero, Aruba, company domains and so on.
 The app is available in **English** and **Italian**.
 
-The local AI features (event detection, PDF analysis, Google Calendar) are not built yet. They show up greyed out in the app with a "Coming soon" label.
+Local AI finds appointments and deadlines in your emails, on your computer (Windows only for now, off by default). Summaries, PDF analysis and writing help are not built yet: they show up greyed out with a "Coming soon" label.
 
 ## Features
 
@@ -24,6 +24,7 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background. Panels are slightly transparent, so the background shows through.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
+- **Detected events** (local AI): appointments and deadlines found in your emails, each with the sentence it came from. Add them to Google Calendar, save an `.ics` file for other calendars, or ignore them. They are listed under "Detected events" in the sidebar, and a filter shows only the messages that have them. Calendar invitations are read even with AI turned off.
 - Light theme, dark theme, or follow the system.
 - Language: System, English or Italiano. "System" picks Italian on Italian systems and English everywhere else.
 
@@ -31,6 +32,9 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 
 - Passwords are kept in the system keychain (`flutter_secure_storage`). Other settings and the contact list are kept in `shared_preferences`, on the device only.
 - To find sender logos, the app sends the **sender's domain** (never the full address) to Google services: `dns.google` for the BIMI record and `t2.gstatic.com` for website icons. You can turn this off in Settings → Sender logos.
+- Local AI runs entirely on your computer: no email text is sent anywhere. Turning it on downloads the model once from Hugging Face (`huggingface.co`).
+- "Open in Google Calendar" opens a page in your browser with the event's title, date and place already filled in, so those go to Google. It only happens when you click it.
+- Detected events are stored on the device and deleted when you remove the account.
 
 ## Performance
 
@@ -43,6 +47,15 @@ The local AI features (event detection, PDF analysis, Google Calendar) are not b
 - Image thumbnails are decoded at a reduced size. Images over 3 MB are not preloaded.
 - Sender logos are cached per domain, both in memory and across launches for domains that have no logo.
 - Recipient suggestions are built from the contacts history. The full scan of Inbox and Sent runs at most every 12 hours, starts a few seconds after launch, and uses a separate connection.
+
+## Local AI
+
+Turn it on in Settings → Local artificial intelligence. You need Windows, a processor with AVX2 (most since 2013), 1.2 GB of disk space and about 2.5 GB of free memory.
+
+- The model is [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) (Apache 2.0), run on the processor by llama.cpp through [`llamadart`](https://pub.dev/packages/llamadart). The download is pinned to one version and checked with SHA-256.
+- Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
+- It analyzes emails that reach the Inbox of the active account after you turn it on, while the computer is plugged in, plus any email you open. Analyzing never marks an email as read.
+- The model is unloaded from memory after two minutes without work.
 
 ## Getting started
 
@@ -88,6 +101,12 @@ To add a language:
 
 ```
 lib/
+  ai/ai_controller.dart     local AI on/off, model download and verification
+  ai/date_finder.dart       dates and times in email text (Italian and English)
+  ai/llama_classifier.dart  local model: which dates are events, and their title
+  ai/event_detector.dart    analysis queue: the open email first, then new ones
+  ai/event_store.dart       detected events, per account
+  ai/calendar.dart          reads invitations, writes .ics files and Google Calendar links
   data/account_store.dart   saved accounts, passwords in the keychain, server discovery
   data/mail_service.dart    IMAP/SMTP connection (enough_mail), folders, messages, sending, caching
   data/message_window.dart  loaded messages, kept in step with the server
@@ -109,6 +128,14 @@ flutter test
 ```
 
 The tests cover account storage, the sign-in screen in both languages, the themes, suggestion ranking and brand-domain detection. Sending, moving, deleting, undo and the main screen at several window sizes run against a small fake IMAP/SMTP server (`test/support/fake_mail_server.dart`).
+
+`test/llama_classifier_test.dart` uses the real model and is skipped by default. To run it, build the Windows app, then:
+
+```powershell
+$env:AI_MODEL = "C:\path\to\Qwen3.5-2B-Q4_K_M.gguf"
+$env:LLAMADART_BACKEND_MODULE_DIR = "$PWD\build\windows\x64\runner\Release"
+flutter test test/llama_classifier_test.dart
+```
 
 ## Releasing
 

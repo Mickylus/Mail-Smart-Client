@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../data/sender_logos.dart';
 import '../l10n/l10n.dart';
-import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 
 /// Mittente da mostrare: nome se c'è, altrimenti indirizzo.
@@ -144,72 +143,6 @@ class ComingSoonBadge extends StatelessWidget {
       child: Text(
         'Coming soon',
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
-      ),
-    );
-  }
-}
-
-/// Riquadro in grigio che anticipa una funzione IA non ancora disponibile.
-class AiComingSoonCard extends StatelessWidget {
-  const AiComingSoonCard({
-    super.key,
-    required this.title,
-    required this.description,
-    this.icon = Icons.auto_awesome_outlined,
-  });
-
-  final String title;
-  final String description;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.textMuted.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.border.withValues(alpha: 0.7)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: c.textMuted),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: headingFont(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: c.textMuted,
-                      ),
-                    ),
-                    const ComingSoonBadge(),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: c.textMuted,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
