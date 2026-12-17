@@ -174,9 +174,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusOffline => 'Not connected';
 
   @override
-  String get localAi => 'Local AI';
-
-  @override
   String get mailboxInbox => 'Inbox';
 
   @override
@@ -301,11 +298,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aiEventsTitle => 'Events detected by local AI';
+  String get eventAdd => 'Add to calendar';
 
   @override
-  String get aiEventsBody =>
-      'Soon Mail Smart will find dates and appointments in this email and in attached PDFs, so you can add them to your calendar in one click.';
+  String get eventGoogleCalendar => 'Open in Google Calendar';
+
+  @override
+  String get eventCalendarFile => 'File for other calendars (.ics)';
+
+  @override
+  String get eventIgnore => 'Ignore';
+
+  @override
+  String get eventOpenMail => 'Open email';
+
+  @override
+  String get eventMailGone => 'The email has been moved or deleted.';
+
+  @override
+  String get eventCalendarFailed => 'Couldn\'t open Google Calendar.';
+
+  @override
+  String saveFailed(String error) {
+    return 'Couldn\'t save the file: $error';
+  }
+
+  @override
+  String get eventsEmpty => 'No upcoming events.';
+
+  @override
+  String get eventsAiOff =>
+      'Turn on local AI to find appointments and deadlines in your emails. Calendar invitations are read even without it.';
+
+  @override
+  String get eventsOpenSettings => 'Open settings';
 
   @override
   String get noBody => '(this message has no text)';
@@ -464,17 +490,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localAiTitle => 'Local artificial intelligence';
 
   @override
-  String get localAiBody =>
-      'A Llama model running on your device: your emails never leave your computer.';
+  String localAiBody(String model) {
+    return 'A model ($model) running on your device: your emails never leave your computer.';
+  }
 
   @override
   String get aiDetectEvents => 'Detect events and deadlines in emails';
 
   @override
-  String get aiAnalyzePdfs => 'Analyze attached PDFs';
+  String aiDownloadNeeded(String size) {
+    return 'Turning this on downloads the model from Hugging Face ($size), once. It needs about 2.5 GB of free memory.';
+  }
 
   @override
-  String get aiGoogleCalendar => 'Connect Google Calendar';
+  String aiDownloading(String percent, String size) {
+    return 'Downloading: $percent of $size';
+  }
+
+  @override
+  String get aiVerifying => 'Checking the file…';
+
+  @override
+  String aiModelReady(String size) {
+    return 'Model downloaded ($size). New emails are analyzed while the computer is plugged in; the open one always is.';
+  }
+
+  @override
+  String get aiDownloadFailed =>
+      'Download failed. Check your connection and disk space.';
+
+  @override
+  String get aiNotSupported =>
+      'For now it needs Windows and a processor with AVX2 (most since 2013).';
+
+  @override
+  String get aiRemoveModel => 'Remove the model';
+
+  @override
+  String get aiStatusOn => 'Local AI on';
+
+  @override
+  String get aiStatusOff => 'Local AI off';
+
+  @override
+  String get aiAnalyzePdfs => 'Analyze attached PDFs';
 
   @override
   String errAttachmentDownload(String error) {

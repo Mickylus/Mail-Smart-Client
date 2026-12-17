@@ -14,20 +14,8 @@ import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../utils/format.dart';
-import '../utils/html_text.dart';
 import 'common.dart';
-
-/// Testo semplice di un messaggio (per citazioni nelle risposte).
-String plainTextOf(MimeMessage m) {
-  final plain = m.decodeTextPlainPart();
-  if (plain != null && plain.trim().isNotEmpty) {
-    return plain
-        .replaceAll(RegExp(r'[ \t]*\r?\n'), '\n')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-        .trim();
-  }
-  return htmlToText(m.decodeTextHtmlPart() ?? '');
-}
+import 'events.dart';
 
 /// Sostituisce le immagini incorporate (`src="cid:..."`) con data URI,
 /// così il visualizzatore HTML le mostra senza scaricare nulla.
@@ -221,12 +209,16 @@ class _Content extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        AiComingSoonCard(
-          icon: Icons.event_available_outlined,
-          title: context.l10n.aiEventsTitle,
-          description: context.l10n.aiEventsBody,
+        ListenableBuilder(
+          listenable: service.events,
+          builder: (context, _) => Column(
+            children: [
+              for (final e in service.eventsOf(envelope))
+                EventCard(key: ValueKey(e.id), event: e, store: service.events),
+            ],
+          ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
         if (full == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),

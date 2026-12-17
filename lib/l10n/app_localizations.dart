@@ -401,12 +401,6 @@ abstract class AppLocalizations {
   /// **'Not connected'**
   String get statusOffline;
 
-  /// No description provided for @localAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Local AI'**
-  String get localAi;
-
   /// No description provided for @mailboxInbox.
   ///
   /// In en, this message translates to:
@@ -635,17 +629,71 @@ abstract class AppLocalizations {
   /// **'Cc: {list}'**
   String ccLine(String list);
 
-  /// No description provided for @aiEventsTitle.
+  /// No description provided for @eventAdd.
   ///
   /// In en, this message translates to:
-  /// **'Events detected by local AI'**
-  String get aiEventsTitle;
+  /// **'Add to calendar'**
+  String get eventAdd;
 
-  /// No description provided for @aiEventsBody.
+  /// No description provided for @eventGoogleCalendar.
   ///
   /// In en, this message translates to:
-  /// **'Soon Mail Smart will find dates and appointments in this email and in attached PDFs, so you can add them to your calendar in one click.'**
-  String get aiEventsBody;
+  /// **'Open in Google Calendar'**
+  String get eventGoogleCalendar;
+
+  /// No description provided for @eventCalendarFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File for other calendars (.ics)'**
+  String get eventCalendarFile;
+
+  /// No description provided for @eventIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get eventIgnore;
+
+  /// No description provided for @eventOpenMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email'**
+  String get eventOpenMail;
+
+  /// No description provided for @eventMailGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The email has been moved or deleted.'**
+  String get eventMailGone;
+
+  /// No description provided for @eventCalendarFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Calendar.'**
+  String get eventCalendarFailed;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the file: {error}'**
+  String saveFailed(String error);
+
+  /// No description provided for @eventsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming events.'**
+  String get eventsEmpty;
+
+  /// No description provided for @eventsAiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on local AI to find appointments and deadlines in your emails. Calendar invitations are read even without it.'**
+  String get eventsAiOff;
+
+  /// No description provided for @eventsOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get eventsOpenSettings;
 
   /// No description provided for @noBody.
   ///
@@ -920,8 +968,8 @@ abstract class AppLocalizations {
   /// No description provided for @localAiBody.
   ///
   /// In en, this message translates to:
-  /// **'A Llama model running on your device: your emails never leave your computer.'**
-  String get localAiBody;
+  /// **'A model ({model}) running on your device: your emails never leave your computer.'**
+  String localAiBody(String model);
 
   /// No description provided for @aiDetectEvents.
   ///
@@ -929,17 +977,65 @@ abstract class AppLocalizations {
   /// **'Detect events and deadlines in emails'**
   String get aiDetectEvents;
 
+  /// No description provided for @aiDownloadNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on downloads the model from Hugging Face ({size}), once. It needs about 2.5 GB of free memory.'**
+  String aiDownloadNeeded(String size);
+
+  /// No description provided for @aiDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading: {percent} of {size}'**
+  String aiDownloading(String percent, String size);
+
+  /// No description provided for @aiVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the file…'**
+  String get aiVerifying;
+
+  /// No description provided for @aiModelReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Model downloaded ({size}). New emails are analyzed while the computer is plugged in; the open one always is.'**
+  String aiModelReady(String size);
+
+  /// No description provided for @aiDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Check your connection and disk space.'**
+  String get aiDownloadFailed;
+
+  /// No description provided for @aiNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'For now it needs Windows and a processor with AVX2 (most since 2013).'**
+  String get aiNotSupported;
+
+  /// No description provided for @aiRemoveModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the model'**
+  String get aiRemoveModel;
+
+  /// No description provided for @aiStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Local AI on'**
+  String get aiStatusOn;
+
+  /// No description provided for @aiStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Local AI off'**
+  String get aiStatusOff;
+
   /// No description provided for @aiAnalyzePdfs.
   ///
   /// In en, this message translates to:
   /// **'Analyze attached PDFs'**
   String get aiAnalyzePdfs;
-
-  /// No description provided for @aiGoogleCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect Google Calendar'**
-  String get aiGoogleCalendar;
 
   /// No description provided for @errAttachmentDownload.
   ///

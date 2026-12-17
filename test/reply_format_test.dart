@@ -7,7 +7,6 @@ import 'package:mail_smart_client/l10n/l10n.dart';
 import 'package:mail_smart_client/theme/app_theme.dart';
 import 'package:mail_smart_client/utils/html_text.dart';
 import 'package:mail_smart_client/widgets/compose.dart';
-import 'package:mail_smart_client/widgets/message_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_mail_server.dart';

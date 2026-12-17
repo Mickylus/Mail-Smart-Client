@@ -4,6 +4,7 @@ import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ai/detected_event.dart';
 import '../data/account_store.dart';
 import '../data/layout_prefs.dart';
 import '../data/mail_selection.dart';
@@ -14,6 +15,7 @@ import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import '../widgets/compose.dart';
+import '../widgets/events.dart';
 import '../widgets/mail_actions.dart';
 import '../widgets/mail_toolbar.dart';
 import '../widgets/message_list.dart';
@@ -232,11 +234,39 @@ class _MailHomeState extends State<_MailHome> {
         close();
         _settings();
       },
+      onEvents: () {
+        close();
+        showEventsDialog(
+          context,
+          store: _s.events,
+          onOpenMail: _openEvent,
+          onSettings: _settings,
+        );
+      },
       onAddAccount: () {
         close();
         _addAccount();
       },
     );
+  }
+
+  /// Torna all'email da cui viene un evento.
+  Future<void> _openEvent(DetectedEvent event) async {
+    try {
+      final m = await _s.openEventMessage(event);
+      if (!mounted) return;
+      if (m == null) {
+        showInfo(context, context.l10n.eventMailGone);
+      } else if (MediaQuery.sizeOf(context).width >=
+              LayoutPrefs.singlePaneBelow &&
+          _s.loaded.contains(m)) {
+        _selection.click(m, _s.messages);
+      } else {
+        _openPage(m);
+      }
+    } catch (e) {
+      if (mounted) showInfo(context, '$e');
+    }
   }
 
   void _openPage(MimeMessage m) {
