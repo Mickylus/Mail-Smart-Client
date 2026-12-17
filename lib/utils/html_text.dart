@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:enough_mail/enough_mail.dart' show MimeMessage;
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
@@ -11,6 +12,18 @@ String htmlToText(String html) {
   final body = document.body;
   if (body != null) writer.children(body);
   return writer.text;
+}
+
+/// Testo semplice di un messaggio (per le citazioni e per l'analisi).
+String plainTextOf(MimeMessage m) {
+  final plain = m.decodeTextPlainPart();
+  if (plain != null && plain.trim().isNotEmpty) {
+    return plain
+        .replaceAll(RegExp(r'[ \t]*\r?\n'), '\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+  }
+  return htmlToText(m.decodeTextHtmlPart() ?? '');
 }
 
 /// Cita [text] con `>`, senza spazi tra i livelli (`>> `).

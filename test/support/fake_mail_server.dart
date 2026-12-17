@@ -6,11 +6,14 @@ import 'package:enough_mail/enough_mail.dart' show SocketType;
 import 'package:mail_smart_client/data/account_store.dart';
 
 class FakeMessage {
-  FakeMessage(this.uid, this.subject, {Set<String>? flags})
+  FakeMessage(this.uid, this.subject, {Set<String>? flags, this.source})
     : flags = flags ?? {};
   int uid;
   final String subject;
   final Set<String> flags;
+
+  /// Messaggio completo (intestazioni e testo), se serve leggerlo.
+  final String? source;
 }
 
 /// Server IMAP + SMTP minimo, in chiaro su localhost, per i test.
@@ -206,6 +209,15 @@ class FakeMailServer {
           final set = args.split(' ').first;
           for (final m in pick(set)) {
             final seq = box().indexOf(m) + 1;
+            final source = m.source;
+            if (source != null && args.contains('[]')) {
+              if (!args.contains('PEEK')) m.flags.add(r'\Seen');
+              c.write(
+                '* $seq FETCH (UID ${m.uid} FLAGS (${m.flags.join(' ')}) '
+                'BODY[] {${utf8.encode(source).length}}\r\n$source)\r\n',
+              );
+              continue;
+            }
             c.write(
               '* $seq FETCH (UID ${m.uid} FLAGS (${m.flags.join(' ')}) '
               'RFC822.SIZE 100 ENVELOPE ("Mon, 14 Dec 2026 10:00:00 +0000" '

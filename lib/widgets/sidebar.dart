@@ -1,6 +1,7 @@
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
 
+import '../ai/ai_controller.dart';
 import '../data/account_store.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
@@ -19,6 +20,7 @@ class Sidebar extends StatelessWidget {
     required this.accounts,
     required this.onMailboxSelected,
     required this.onSettings,
+    required this.onEvents,
     required this.onAddAccount,
     this.onDropMail,
     this.rail = false,
@@ -34,11 +36,15 @@ class Sidebar extends StatelessWidget {
   final AccountStore accounts;
   final ValueChanged<Mailbox> onMailboxSelected;
   final VoidCallback onSettings;
+
+  /// Apre l'elenco degli eventi rilevati.
+  final VoidCallback onEvents;
   final VoidCallback onAddAccount;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final upcoming = service.events.upcoming(DateTime.now()).length;
     Widget mailboxItem(Mailbox box, {Widget? menu}) {
       final selected = box.path == service.currentMailbox?.path;
       Widget item(bool over) => _NavItem(
@@ -75,6 +81,13 @@ class Sidebar extends StatelessWidget {
                           mailboxItem(box),
                         const SizedBox(height: 12),
                         for (final box in service.categories) mailboxItem(box),
+                        const SizedBox(height: 12),
+                        _NavItem(
+                          rail: true,
+                          icon: Icons.event_available_outlined,
+                          label: context.l10n.detectedEvents,
+                          onTap: onEvents,
+                        ),
                       ],
                     ),
                   ),
@@ -146,7 +159,8 @@ class Sidebar extends StatelessWidget {
                         _NavItem(
                           icon: Icons.event_available_outlined,
                           label: context.l10n.detectedEvents,
-                          comingSoon: true,
+                          trailing: upcoming > 0 ? '$upcoming' : null,
+                          onTap: onEvents,
                         ),
                         _NavItem(
                           icon: Icons.auto_awesome_outlined,
@@ -447,7 +461,7 @@ class _AccountItem extends StatelessWidget {
   }
 }
 
-/// Stato della connessione + IA locale (coming soon).
+/// Stato della connessione e dell'IA locale.
 class _StatusCard extends StatelessWidget {
   const _StatusCard({required this.service});
   final MailService service;
@@ -502,24 +516,22 @@ class _StatusCard extends StatelessWidget {
             style: muted,
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                Icons.memory_rounded,
-                size: 15,
-                color: c.sidebarMuted.withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.l10n.localAi,
-                  style: muted.copyWith(
-                    color: c.sidebarMuted.withValues(alpha: 0.6),
+          ListenableBuilder(
+            listenable: AiController.instance,
+            builder: (context, _) => Row(
+              children: [
+                Icon(Icons.memory_rounded, size: 15, color: c.sidebarMuted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    AiController.instance.isReady
+                        ? context.l10n.aiStatusOn
+                        : context.l10n.aiStatusOff,
+                    style: muted,
                   ),
                 ),
-              ),
-              const ComingSoonBadge(onDark: true),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -7,11 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'account_store.dart';
 import 'contacts.dart';
 import 'message_window.dart';
+import '../ai/ai_controller.dart';
+import '../ai/detected_event.dart';
+import '../ai/event_detector.dart';
+import '../ai/event_store.dart';
 import '../l10n/l10n.dart';
 
 enum ConnectionStatus { idle, connecting, connected, error }
 
-enum ListFilter { all, unread, flagged }
+enum ListFilter { all, unread, flagged, events }
 
 /// Allegato da inviare (letto dal disco tramite file_selector).
 class OutgoingAttachment {
@@ -66,7 +70,13 @@ typedef MailUndo = Future<void> Function();
 /// Tiene: cartelle, cartella corrente, messaggi caricati (più recenti
 /// in cima), ricerca e filtro. Le nuove email arrivano tramite IDLE/polling.
 class MailService extends ChangeNotifier {
-  MailService(this.account, this._password) : contacts = ContactStore(account);
+  MailService(this.account, this._password)
+    : contacts = ContactStore(account),
+      events = EventStore(account.id) {
+    _ai.addListener(_onAi);
+    events.addListener(_notify);
+    unawaited(events.load());
+  }
 
   static const pageSize = 40;
 
@@ -75,6 +85,15 @@ class MailService extends ChangeNotifier {
 
   /// Rubrica automatica usata per i suggerimenti dei destinatari.
   final ContactStore contacts;
+
+  /// Appuntamenti e scadenze trovati nelle email.
+  final EventStore events;
+  final AiController _ai = AiController.instance;
+  late final _detector = EventDetector(
+    store: events,
+    ai: _ai,
+    onIdle: _closeAnalysis,
+  );
 
   MailClient? _client;
   StreamSubscription<MailEvent>? _events;
@@ -120,7 +139,20 @@ class MailService extends ChangeNotifier {
     ListFilter.all => loaded,
     ListFilter.unread => loaded.where((m) => !m.isSeen).toList(),
     ListFilter.flagged => loaded.where((m) => m.isFlagged).toList(),
+    ListFilter.events => loaded.where((m) => eventsOf(m).isNotEmpty).toList(),
   };
+
+  /// Eventi da oggi in poi trovati in un messaggio della cartella aperta.
+  List<DetectedEvent> eventsOf(MimeMessage m) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      for (final e in events.eventsFor(
+        messageKey(m, currentMailbox?.path ?? ''),
+      ))
+        if (!e.start.isBefore(today)) e,
+    ];
+  }
 
   /// Messaggi caricati, senza il filtro.
   List<MimeMessage> get loaded => _loadedCache ??= _window.items;
@@ -271,6 +303,7 @@ class MailService extends ChangeNotifier {
     if (view != _view) return;
     _window.addPage(_newestFirst(fetched));
     _recordContacts(fetched);
+    _analyzeNew(_newestFirst(fetched));
   }
 
   void setFilter(ListFilter f) {
@@ -339,8 +372,12 @@ class MailService extends ChangeNotifier {
   /// Scarica il contenuto del messaggio e lo segna come letto.
   /// Gli allegati dei messaggi grandi arrivano dopo, con [downloadPart].
   Future<MimeMessage> fetchContents(MimeMessage message) async {
+    final box = currentMailbox;
     final cached = cachedContents(message);
-    if (cached != null) return cached;
+    if (cached != null) {
+      if (box != null && _canAnalyze(box)) _detector.open(cached, box.path);
+      return cached;
+    }
     final key = _contentKey(message);
     if (key != null && _inFlight.containsKey(key)) return _inFlight[key]!;
 
@@ -364,6 +401,7 @@ class MailService extends ChangeNotifier {
           _contents.remove(_contents.keys.first);
         }
       }
+      if (box != null && _canAnalyze(box)) _detector.open(full, box.path);
       return full;
     } finally {
       if (key != null) _inFlight.remove(key);
@@ -685,6 +723,90 @@ class MailService extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
+  // Appuntamenti e scadenze
+
+  static bool _canAnalyze(Mailbox b) => !b.isJunk && !b.isTrash && !b.isDrafts;
+
+  void _onAi() {
+    if (searchQuery == null) _analyzeNew(loaded);
+  }
+
+  /// Mette in coda le email di Posta in arrivo ricevute da quando l'IA è
+  /// attiva.
+  void _analyzeNew(Iterable<MimeMessage> list) {
+    final box = currentMailbox;
+    final since = _ai.enabledSince;
+    if (!_ai.isReady || since == null || box == null || !box.isInbox) return;
+    for (final m in list) {
+      final date = m.decodeDate();
+      if (m.uid == null || date == null || date.isBefore(since)) continue;
+      _detector.enqueue(
+        messageKey(m, box.path),
+        box.path,
+        () => _fetchForAnalysis(m, box),
+      );
+    }
+  }
+
+  MailClient? _analysisClient;
+
+  /// Scarica un'email senza segnarla come letta. Usa una connessione a
+  /// parte: su quella principale può essere aperta un'altra cartella.
+  Future<MimeMessage> _fetchForAnalysis(MimeMessage m, Mailbox box) async {
+    try {
+      var client = _analysisClient;
+      if (client == null) {
+        client = _analysisClient = MailClient(
+          account.toMailAccount(_password),
+          defaultResponseTimeout: const Duration(seconds: 30),
+        );
+        await client.connect(timeout: const Duration(seconds: 25));
+        await client.listMailboxes();
+        await client.selectMailbox(box);
+      }
+      return await client.fetchMessageContents(
+        m,
+        maxSize: _fullDownloadLimit,
+        includedInlineTypes: const [MediaToptype.text],
+      );
+    } catch (_) {
+      await _closeAnalysis();
+      rethrow;
+    }
+  }
+
+  Future<void> _closeAnalysis() async {
+    final client = _analysisClient;
+    _analysisClient = null;
+    try {
+      await client?.disconnect();
+    } catch (_) {}
+  }
+
+  /// Riapre l'email di un evento. Null se è stata spostata o eliminata.
+  Future<MimeMessage?> openEventMessage(DetectedEvent event) async {
+    final box = mailboxes.where((b) => b.path == event.mailboxPath).firstOrNull;
+    if (box == null || event.uid == null) return null;
+    if (currentMailbox?.path != box.path || searchQuery != null) {
+      await selectMailbox(box);
+    }
+    if (currentMailbox?.path != box.path) return null;
+    bool same(MimeMessage m) => messageKey(m, box.path) == event.messageKey;
+    final here = loaded.where(same).firstOrNull;
+    if (here != null) return here;
+    try {
+      final found = await _client!.fetchMessageSequence(
+        MessageSequence.fromId(event.uid!, isUid: true),
+        mailbox: currentMailbox,
+        fetchPreference: FetchPreference.envelope,
+      );
+      return found.where(same).firstOrNull;
+    } catch (e) {
+      throw MailError(_describe(e), e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Eventi dal server
 
   void _onEvent(MailEvent event) {
@@ -693,6 +815,7 @@ class MailService extends ChangeNotifier {
       final m = event.message;
       if (_window.addNew(m)) {
         _recordContacts([m]);
+        _analyzeNew([m]);
         _notify();
       }
     } else if (event is MailVanishedEvent) {
@@ -808,6 +931,10 @@ class MailService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _ai.removeListener(_onAi);
+    _detector.dispose();
+    unawaited(_closeAnalysis());
+    events.dispose();
     unawaited(contacts.flush());
     unawaited(_teardown());
     super.dispose();
