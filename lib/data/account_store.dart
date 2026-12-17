@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ai/event_store.dart';
+
 /// Impostazioni di un account IMAP/SMTP. La password non sta qui:
 /// è salvata a parte nel portachiavi del sistema (vedi [AccountStore]).
 @immutable
@@ -200,6 +202,7 @@ class AccountStore extends ChangeNotifier {
       _activeId = _accounts.isEmpty ? null : _accounts.first.id;
     }
     await _persist();
+    await EventStore.clear(account.id);
     notifyListeners();
   }
 

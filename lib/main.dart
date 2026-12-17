@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'ai/ai_controller.dart';
 import 'data/account_store.dart';
 import 'data/layout_prefs.dart';
 import 'data/sender_logos.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
     LayoutPrefs.instance.load(),
     LocaleController.instance.load(),
     SenderLogos.instance.load(),
+    AiController.instance.load(),
     accounts.load(),
   ]);
   runApp(MailSmartApp(accounts: accounts));

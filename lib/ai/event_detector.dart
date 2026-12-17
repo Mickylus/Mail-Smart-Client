@@ -1,0 +1,186 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:enough_mail/enough_mail.dart';
+import 'package:flutter/foundation.dart';
+
+import '../utils/html_text.dart';
+import 'ai_controller.dart';
+import 'battery.dart';
+import 'calendar.dart';
+import 'date_classifier.dart';
+import 'date_finder.dart';
+import 'detected_event.dart';
+import 'event_store.dart';
+
+typedef _Job = ({
+  String key,
+  String path,
+  bool urgent,
+  Future<MimeMessage> Function() load,
+});
+
+/// Analizza le email una alla volta: prima quella aperta, poi le nuove.
+class EventDetector {
+  EventDetector({
+    required this.store,
+    required this.ai,
+    this.onIdle,
+    this.onBattery = isOnBattery,
+    this.retryAfter = const Duration(minutes: 1),
+  });
+
+  final EventStore store;
+  final AiController ai;
+
+  /// Chiamata quando non c'è più nulla in coda.
+  final Future<void> Function()? onIdle;
+  final bool Function() onBattery;
+
+  /// Ogni quanto ricontrollare se è tornata l'alimentazione.
+  final Duration retryAfter;
+
+  final List<_Job> _queue = [];
+  bool _running = false;
+  bool _disposed = false;
+  Timer? _retry;
+
+  /// Email aperta dall'utente: passa davanti alle altre.
+  void open(MimeMessage full, String path) {
+    final key = messageKey(full, path);
+    _queue.removeWhere((j) => j.key == key);
+    _queue.insert(0, (
+      key: key,
+      path: path,
+      urgent: true,
+      load: () async => full,
+    ));
+    unawaited(_run());
+  }
+
+  /// Email nuova, da scaricare e analizzare in background.
+  void enqueue(String key, String path, Future<MimeMessage> Function() load) {
+    if (_queue.any((j) => j.key == key)) return;
+    _queue.add((key: key, path: path, urgent: false, load: load));
+    unawaited(_run());
+  }
+
+  Future<void> _run() async {
+    if (_running || _disposed) return;
+    _running = true;
+    try {
+      await store.load();
+      while (_queue.isNotEmpty && !_disposed) {
+        if (!_queue.first.urgent && onBattery()) {
+          _retry?.cancel();
+          _retry = Timer(retryAfter, _run);
+          break;
+        }
+        final job = _queue.removeAt(0);
+        if (store.isAnalyzed(job.key)) continue;
+        try {
+          await _analyze(job);
+        } catch (e) {
+          // Non risulta analizzata: si riprova alla prossima occasione.
+          debugPrint('Analisi non riuscita: $e');
+        }
+      }
+      await onIdle?.call();
+    } finally {
+      _running = false;
+    }
+    // Arrivata un'email durante la chiusura della connessione.
+    if (_queue.isNotEmpty && !(_retry?.isActive ?? false)) unawaited(_run());
+  }
+
+  Future<void> _analyze(_Job job) async {
+    final message = await job.load();
+    if (_disposed) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final uid = message.uid;
+
+    final invites = [
+      for (final e in _invitesIn(message))
+        if (!e.start.isBefore(today)) e,
+    ];
+    final subject = message.decodeSubject()?.trim() ?? '';
+    if (invites.isNotEmpty) {
+      return store.save(job.key, [
+        for (final e in invites)
+          DetectedEvent(
+            messageKey: job.key,
+            mailboxPath: job.path,
+            uid: uid,
+            title: e.title.isEmpty ? subject : e.title,
+            start: e.start,
+            end: e.end,
+            hasTime: e.hasTime,
+            location: e.location,
+          ),
+      ]);
+    }
+
+    if (!ai.isReady) return;
+    final text = plainTextOf(message);
+    final body = text.substring(0, min(text.length, maxTextLength));
+    final dates = [
+      for (final d in findDates(
+        subject,
+        body,
+        message.decodeDate()?.toLocal() ?? now,
+      ))
+        if (!d.date.isBefore(today)) d,
+    ];
+    final labels = dates.isEmpty
+        ? const <DateLabel>[]
+        : await ai.classifier.classify(
+            subject: subject,
+            body: body,
+            dates: dates,
+          );
+    if (_disposed) return;
+    await store.save(job.key, [
+      for (final (i, label) in labels.indexed)
+        if (label.kind == DateKind.appointment ||
+            label.kind == DateKind.deadline)
+          DetectedEvent(
+            messageKey: job.key,
+            mailboxPath: job.path,
+            uid: uid,
+            title: label.title.isEmpty ? subject : label.title,
+            start: dates[i].date,
+            hasTime: dates[i].hasTime,
+            quote: dates[i].quote,
+            isDeadline: label.kind == DateKind.deadline,
+          ),
+    ]);
+  }
+
+  static List<IcsEntry> _invitesIn(MimeMessage message) {
+    final out = <IcsEntry>[];
+    void visit(MimePart part) {
+      for (final p in part.parts ?? const <MimePart>[]) {
+        visit(p);
+      }
+      final type = part.getHeaderContentType()?.mediaType.text.toLowerCase();
+      if (type != 'text/calendar' && type != 'application/ics') return;
+      final text = part.decodeContentText();
+      // Lo stesso invito è spesso sia nel testo sia come allegato.
+      for (final e in text == null ? const <IcsEntry>[] : parseIcs(text)) {
+        if (!out.any((o) => o.start == e.start && o.title == e.title)) {
+          out.add(e);
+        }
+      }
+    }
+
+    visit(message);
+    return out;
+  }
+
+  void dispose() {
+    _disposed = true;
+    _queue.clear();
+    _retry?.cancel();
+  }
+}

@@ -162,17 +162,11 @@ class _MessageListPaneState extends State<MessageListPane> {
                             ListFilter.all => context.l10n.filterAll,
                             ListFilter.unread => context.l10n.filterUnread,
                             ListFilter.flagged => context.l10n.filterStarred,
+                            ListFilter.events => context.l10n.filterWithEvents,
                           },
                           selected: s.filter == f,
                           onTap: () => s.setFilter(f),
                         ),
-                      Tooltip(
-                        message: context.l10n.aiComingSoonTooltip,
-                        child: _FilterChip(
-                          label: context.l10n.filterWithEvents,
-                          disabled: true,
-                        ),
-                      ),
                     ],
                   ),
                 ],
@@ -268,47 +262,29 @@ class _MessageListPaneState extends State<MessageListPane> {
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    this.selected = false,
-    this.onTap,
-    this.disabled = false,
-  });
+  const _FilterChip({required this.label, this.selected = false, this.onTap});
 
   final String label;
   final bool selected;
   final VoidCallback? onTap;
-  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fg = selected
-        ? c.onAccent
-        : disabled
-        ? c.textMuted.withValues(alpha: 0.55)
-        : c.textMuted;
+    final fg = selected ? c.onAccent : c.textMuted;
     return Material(
       color: selected ? c.accent : Colors.transparent,
       shape: StadiumBorder(
-        side: selected
-            ? BorderSide.none
-            : BorderSide(
-                color: disabled ? c.border.withValues(alpha: 0.5) : c.border,
-              ),
+        side: selected ? BorderSide.none : BorderSide(color: c.border),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),
-        onTap: disabled ? null : onTap,
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (disabled) ...[
-                Icon(Icons.auto_awesome_outlined, size: 14, color: fg),
-                const SizedBox(width: 6),
-              ],
               Text(
                 label,
                 style: TextStyle(

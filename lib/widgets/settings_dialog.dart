@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import 'common.dart';
+import 'events.dart';
 
 Future<void> showSettingsDialog(
   BuildContext context, {
@@ -175,29 +176,12 @@ class _SettingsView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: _Title(context.l10n.localAiTitle, muted: true),
-                      ),
-                      const SizedBox(width: 8),
-                      const ComingSoonBadge(),
-                    ],
-                  ),
+                  _Title(context.l10n.localAiTitle),
                   const SizedBox(height: 4),
-                  Text(
-                    context.l10n.localAiBody,
-                    style: TextStyle(
-                      color: c.textMuted,
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const AiSettings(),
                   for (final label in [
-                    context.l10n.aiDetectEvents,
                     context.l10n.aiAnalyzePdfs,
-                    context.l10n.aiGoogleCalendar,
+                    context.l10n.aiSummaries,
                   ])
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -209,6 +193,7 @@ class _SettingsView extends StatelessWidget {
                           color: c.textMuted.withValues(alpha: 0.7),
                         ),
                       ),
+                      secondary: const ComingSoonBadge(),
                     ),
                 ],
               ),
@@ -245,9 +230,8 @@ class _SettingsView extends StatelessWidget {
 }
 
 class _Title extends StatelessWidget {
-  const _Title(this.text, {this.muted = false});
+  const _Title(this.text);
   final String text;
-  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +241,7 @@ class _Title extends StatelessWidget {
       style: headingFont(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        color: muted ? c.textMuted : c.text,
+        color: c.text,
       ),
     );
   }
