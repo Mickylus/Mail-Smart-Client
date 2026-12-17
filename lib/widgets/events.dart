@@ -319,6 +319,37 @@ class AiSettings extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: TextButton(onPressed: ai.download, child: Text(l.retry)),
               ),
+            if (ai.enabled) ...[
+              const SizedBox(height: 4),
+              Text(l.aiWhen, style: TextStyle(color: c.text)),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: true, label: Text(l.aiWhenArrives)),
+                  ButtonSegment(value: false, label: Text(l.aiWhenOpened)),
+                ],
+                selected: {ai.onArrival},
+                onSelectionChanged: (s) => ai.setOnArrival(s.first),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                ai.onArrival ? l.aiWhenArrivesBody : l.aiWhenOpenedBody,
+                style: TextStyle(color: c.textMuted, fontSize: 12),
+              ),
+              if (ai.onArrival)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: ai.runOnBattery,
+                  onChanged: ai.setRunOnBattery,
+                  title: Text(l.aiOnBattery, style: TextStyle(color: c.text)),
+                  subtitle: Text(
+                    l.aiOnBatteryBody,
+                    style: TextStyle(color: c.textMuted, fontSize: 12),
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
             if (ai.status == AiStatus.ready)
               Align(
                 alignment: Alignment.centerLeft,

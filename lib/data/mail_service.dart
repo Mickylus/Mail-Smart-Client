@@ -9,7 +9,7 @@ import 'contacts.dart';
 import 'message_window.dart';
 import '../ai/ai_controller.dart';
 import '../ai/detected_event.dart';
-import '../ai/event_detector.dart';
+import '../ai/mail_analyzer.dart';
 import '../ai/event_store.dart';
 import '../l10n/l10n.dart';
 
@@ -70,9 +70,12 @@ typedef MailUndo = Future<void> Function();
 /// Tiene: cartelle, cartella corrente, messaggi caricati (più recenti
 /// in cima), ricerca e filtro. Le nuove email arrivano tramite IDLE/polling.
 class MailService extends ChangeNotifier {
-  MailService(this.account, this._password)
+  /// [analyzer] è quello condiviso con il controllo in background; se manca
+  /// il servizio ne usa uno proprio.
+  MailService(this.account, this._password, {MailAnalyzer? analyzer})
     : contacts = ContactStore(account),
-      events = EventStore(account.id) {
+      _ownsAnalyzer = analyzer == null,
+      _analyzer = analyzer ?? MailAnalyzer(account, _password) {
     _ai.addListener(_onAi);
     events.addListener(_notify);
     unawaited(events.load());
@@ -87,13 +90,10 @@ class MailService extends ChangeNotifier {
   final ContactStore contacts;
 
   /// Appuntamenti e scadenze trovati nelle email.
-  final EventStore events;
+  EventStore get events => _analyzer.events;
+  final MailAnalyzer _analyzer;
+  final bool _ownsAnalyzer;
   final AiController _ai = AiController.instance;
-  late final _detector = EventDetector(
-    store: events,
-    ai: _ai,
-    onIdle: _closeAnalysis,
-  );
 
   MailClient? _client;
   StreamSubscription<MailEvent>? _events;
@@ -362,7 +362,7 @@ class MailService extends ChangeNotifier {
 
   /// Messaggi più grandi di così vengono scaricati senza allegati:
   /// testo e immagini incorporate subito, il resto solo su richiesta.
-  static const _fullDownloadLimit = 512 * 1024;
+  static const _fullDownloadLimit = MailAnalyzer.downloadLimit;
 
   /// Quanti messaggi aperti tenere in memoria.
   static const _contentsCacheSize = 40;
@@ -375,7 +375,7 @@ class MailService extends ChangeNotifier {
     final box = currentMailbox;
     final cached = cachedContents(message);
     if (cached != null) {
-      if (box != null && _canAnalyze(box)) _detector.open(cached, box.path);
+      if (box != null && _canAnalyze(box)) _analyzer.open(cached, box.path);
       return cached;
     }
     final key = _contentKey(message);
@@ -401,7 +401,7 @@ class MailService extends ChangeNotifier {
           _contents.remove(_contents.keys.first);
         }
       }
-      if (box != null && _canAnalyze(box)) _detector.open(full, box.path);
+      if (box != null && _canAnalyze(box)) _analyzer.open(full, box.path);
       return full;
     } finally {
       if (key != null) _inFlight.remove(key);
@@ -731,72 +731,29 @@ class MailService extends ChangeNotifier {
     if (searchQuery == null) _analyzeNew(loaded);
   }
 
-  /// Mette in coda le email di Posta in arrivo ricevute da quando l'IA è
-  /// attiva.
   void _analyzeNew(Iterable<MimeMessage> list) {
     final box = currentMailbox;
-    final since = _ai.enabledSince;
-    if (!_ai.isReady || since == null || box == null || !box.isInbox) return;
-    for (final m in list) {
-      final date = m.decodeDate();
-      if (m.uid == null || date == null || date.isBefore(since)) continue;
-      _detector.enqueue(
-        messageKey(m, box.path),
-        box.path,
-        () => _fetchForAnalysis(m, box),
-      );
-    }
-  }
-
-  MailClient? _analysisClient;
-
-  /// Scarica un'email senza segnarla come letta. Usa una connessione a
-  /// parte: su quella principale può essere aperta un'altra cartella.
-  Future<MimeMessage> _fetchForAnalysis(MimeMessage m, Mailbox box) async {
-    try {
-      var client = _analysisClient;
-      if (client == null) {
-        client = _analysisClient = MailClient(
-          account.toMailAccount(_password),
-          defaultResponseTimeout: const Duration(seconds: 30),
-        );
-        await client.connect(timeout: const Duration(seconds: 25));
-        await client.listMailboxes();
-        await client.selectMailbox(box);
-      }
-      return await client.fetchMessageContents(
-        m,
-        maxSize: _fullDownloadLimit,
-        includedInlineTypes: const [MediaToptype.text],
-      );
-    } catch (_) {
-      await _closeAnalysis();
-      rethrow;
-    }
-  }
-
-  Future<void> _closeAnalysis() async {
-    final client = _analysisClient;
-    _analysisClient = null;
-    try {
-      await client?.disconnect();
-    } catch (_) {}
+    if (box != null) _analyzer.analyzeNew(list, box);
   }
 
   /// Riapre l'email di un evento. Null se è stata spostata o eliminata.
-  Future<MimeMessage?> openEventMessage(DetectedEvent event) async {
-    final box = mailboxes.where((b) => b.path == event.mailboxPath).firstOrNull;
-    if (box == null || event.uid == null) return null;
+  Future<MimeMessage?> openEventMessage(DetectedEvent event) =>
+      openMessage(event.mailboxPath, event.uid, event.messageKey);
+
+  /// Riapre un'email dalla cartella, dall'UID e dalla chiave ([messageKey]).
+  Future<MimeMessage?> openMessage(String path, int? uid, String key) async {
+    final box = mailboxes.where((b) => b.path == path).firstOrNull;
+    if (box == null || uid == null) return null;
     if (currentMailbox?.path != box.path || searchQuery != null) {
       await selectMailbox(box);
     }
     if (currentMailbox?.path != box.path) return null;
-    bool same(MimeMessage m) => messageKey(m, box.path) == event.messageKey;
+    bool same(MimeMessage m) => messageKey(m, box.path) == key;
     final here = loaded.where(same).firstOrNull;
     if (here != null) return here;
     try {
       final found = await _client!.fetchMessageSequence(
-        MessageSequence.fromId(event.uid!, isUid: true),
+        MessageSequence.fromId(uid, isUid: true),
         mailbox: currentMailbox,
         fetchPreference: FetchPreference.envelope,
       );
@@ -879,16 +836,20 @@ class MailService extends ChangeNotifier {
     return list;
   }
 
-  static String _describe(Object e) {
-    final text = e.toString();
-    final lower = text.toLowerCase();
-    if (lower.contains('authenticationfailed') ||
+  /// Vero se il server ha rifiutato nome utente o password.
+  static bool isAuthError(Object e) {
+    final lower = e.toString().toLowerCase();
+    return lower.contains('authenticationfailed') ||
         lower.contains('invalid credentials') ||
         lower.contains('authentication failed') ||
         lower.contains('login failed') ||
-        lower.contains('[auth')) {
-      return tr.errAuth;
-    }
+        lower.contains('[auth');
+  }
+
+  static String _describe(Object e) {
+    final text = e.toString();
+    final lower = text.toLowerCase();
+    if (isAuthError(e)) return tr.errAuth;
     if (lower.contains('socketexception') ||
         lower.contains('failed host lookup') ||
         lower.contains('connection refused')) {
@@ -932,9 +893,8 @@ class MailService extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _ai.removeListener(_onAi);
-    _detector.dispose();
-    unawaited(_closeAnalysis());
-    events.dispose();
+    events.removeListener(_notify);
+    if (_ownsAnalyzer) _analyzer.dispose();
     unawaited(contacts.flush());
     unawaited(_teardown());
     super.dispose();

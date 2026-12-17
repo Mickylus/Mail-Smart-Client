@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../ai/ai_controller.dart';
+import '../background/desktop.dart';
+import '../background/notifier.dart';
 import '../data/account_store.dart';
 import '../data/sender_logos.dart';
 import '../l10n/l10n.dart';
@@ -8,12 +11,14 @@ import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 import 'events.dart';
+import 'updates.dart';
 
 Future<void> showSettingsDialog(
   BuildContext context, {
   required AccountStore accounts,
   required VoidCallback onAddAccount,
 }) {
+  Desktop.instance.refreshAutostart();
   return showDialog(
     context: context,
     builder: (_) => Dialog(
@@ -42,6 +47,9 @@ class _SettingsView extends StatelessWidget {
         BackgroundController.instance,
         LocaleController.instance,
         SenderLogos.instance,
+        Desktop.instance,
+        Notifier.instance,
+        AiController.instance,
         accounts,
       ]),
       builder: (context, _) => Column(
@@ -143,6 +151,7 @@ class _SettingsView extends StatelessWidget {
                       style: TextStyle(color: c.textMuted, fontSize: 12),
                     ),
                   ),
+                  if (Desktop.instance.available) ..._background(context),
                   const SizedBox(height: 20),
                   _Title(context.l10n.sectionAccounts),
                   const SizedBox(height: 8),
@@ -210,6 +219,58 @@ class _SettingsView extends StatelessWidget {
     );
   }
 
+  /// Chiusura, avvio con Windows e notifiche.
+  List<Widget> _background(BuildContext context) {
+    final l = context.l10n;
+    final desktop = Desktop.instance;
+    final notifier = Notifier.instance;
+    final ai = AiController.instance;
+    return [
+      const SizedBox(height: 20),
+      _Title(l.sectionBackground),
+      const SizedBox(height: 12),
+      Text(l.onClose, style: TextStyle(color: context.colors.text)),
+      const SizedBox(height: 8),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: true, label: Text(l.onCloseHide)),
+          ButtonSegment(value: false, label: Text(l.onCloseQuit)),
+        ],
+        selected: {desktop.closeToTray},
+        onSelectionChanged: (s) => desktop.setCloseToTray(s.first),
+      ),
+      const SizedBox(height: 8),
+      _Switch(
+        title: l.autostart,
+        body: l.autostartBody,
+        value: desktop.autostart,
+        onChanged: desktop.setAutostart,
+      ),
+      const SizedBox(height: 20),
+      _Title(l.sectionNotifications),
+      const SizedBox(height: 4),
+      _Switch(
+        title: l.notifyMailSetting,
+        body: l.notifyMailSettingBody,
+        value: notifier.mailEnabled,
+        onChanged: notifier.setMailEnabled,
+      ),
+      _Switch(
+        title: l.notifyEventSetting,
+        body: ai.enabled && ai.onArrival
+            ? l.notifyEventSettingBody
+            : l.notifyEventSettingOff,
+        value: notifier.eventsEnabled,
+        onChanged: notifier.setEventsEnabled,
+      ),
+      const SizedBox(height: 20),
+      _Title(l.sectionUpdates),
+      const SizedBox(height: 4),
+      const UpdateSettings(),
+    ];
+  }
+
   Future<void> _confirmRemove(BuildContext context, AccountConfig a) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -232,6 +293,32 @@ class _SettingsView extends StatelessWidget {
       await accounts.remove(a);
       if (context.mounted && !accounts.hasAccounts) Navigator.of(context).pop();
     }
+  }
+}
+
+class _Switch extends StatelessWidget {
+  const _Switch({
+    required this.title,
+    required this.body,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String body;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: value,
+      onChanged: onChanged,
+      title: Text(title, style: TextStyle(color: c.text)),
+      subtitle: Text(body, style: TextStyle(color: c.textMuted, fontSize: 12)),
+    );
   }
 }
 

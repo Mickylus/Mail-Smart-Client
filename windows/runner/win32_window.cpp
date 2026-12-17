@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "desktop.h"
 #include "resource.h"
 
 namespace {
@@ -18,7 +19,7 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
-constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
+constexpr const wchar_t kWindowClassName[] = MAIL_SMART_ID;
 
 /// Registry key for app theme preference.
 ///
@@ -267,7 +268,11 @@ void Win32Window::SetChildContent(HWND content) {
   MoveWindow(content, frame.left, frame.top, frame.right - frame.left,
              frame.bottom - frame.top, true);
 
-  SetFocus(child_content_);
+  // Una finestra ancora nascosta ruberebbe il focus al programma in uso.
+  // Quando si mostra, il focus arriva con WM_ACTIVATE.
+  if (IsWindowVisible(window_handle_)) {
+    SetFocus(child_content_);
+  }
 }
 
 RECT Win32Window::GetClientArea() {

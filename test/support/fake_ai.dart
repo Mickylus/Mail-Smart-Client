@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:mail_smart_client/ai/ai_controller.dart';
 import 'package:mail_smart_client/ai/date_classifier.dart';
 import 'package:mail_smart_client/ai/date_finder.dart';
+import 'package:mail_smart_client/ai/mail_analyzer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Classificatore finto: tutto è un appuntamento, salvo diversa indicazione.
@@ -29,6 +30,7 @@ class FakeClassifier implements DateClassifier {
 /// IA attiva e con il modello già "scaricato". Chiama
 /// [SharedPreferences.setMockInitialValues]: va creata prima del resto.
 Future<AiController> readyAi(FakeClassifier classifier) async {
+  MailAnalyzer.onBattery = () => false;
   final dir = Directory.systemTemp.createTempSync('fake_ai');
   File('${dir.path}/m.gguf').writeAsStringSync('x');
   SharedPreferences.setMockInitialValues({

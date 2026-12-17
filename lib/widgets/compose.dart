@@ -4,6 +4,7 @@ import 'package:enough_mail/enough_mail.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../background/desktop.dart';
 import '../data/contacts.dart';
 import '../data/layout_prefs.dart';
 import '../data/mail_service.dart';
@@ -87,6 +88,8 @@ Future<void> openCompose(
     if (root.mounted) showInfo(root, tr.messageSent);
   } catch (e) {
     if (!root.mounted) return;
+    // La finestra può essere stata nascosta durante l'invio.
+    unawaited(Desktop.instance.show());
     ScaffoldMessenger.of(root).hideCurrentSnackBar();
     unawaited(
       openCompose(

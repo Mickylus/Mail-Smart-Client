@@ -977,6 +977,270 @@ abstract class AppLocalizations {
   /// **'Detect events and deadlines in emails'**
   String get aiDetectEvents;
 
+  /// No description provided for @aiWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When to look for events'**
+  String get aiWhen;
+
+  /// No description provided for @aiWhenArrives.
+  ///
+  /// In en, this message translates to:
+  /// **'On arrival'**
+  String get aiWhenArrives;
+
+  /// No description provided for @aiWhenOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'When I open the email'**
+  String get aiWhenOpened;
+
+  /// No description provided for @aiWhenArrivesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New Inbox messages are analyzed on their own, in every account.'**
+  String get aiWhenArrivesBody;
+
+  /// No description provided for @aiOnBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze on battery too'**
+  String get aiOnBattery;
+
+  /// No description provided for @aiOnBatteryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses more power. When off, new emails wait for the charger; the one you open is analyzed anyway.'**
+  String get aiOnBatteryBody;
+
+  /// No description provided for @aiWhenOpenedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the email you open is analyzed. You won\'t get event notifications.'**
+  String get aiWhenOpenedBody;
+
+  /// No description provided for @sectionBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'In the background'**
+  String get sectionBackground;
+
+  /// No description provided for @onClose.
+  ///
+  /// In en, this message translates to:
+  /// **'When I close the window'**
+  String get onClose;
+
+  /// No description provided for @onCloseHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get onCloseHide;
+
+  /// No description provided for @onCloseQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get onCloseQuit;
+
+  /// No description provided for @autostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open when Windows starts'**
+  String get autostart;
+
+  /// No description provided for @autostartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts hidden, with an icon next to the clock.'**
+  String get autostartBody;
+
+  /// No description provided for @sectionNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get sectionNotifications;
+
+  /// No description provided for @notifyMailSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'New emails'**
+  String get notifyMailSetting;
+
+  /// No description provided for @notifyMailSettingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender and subject, for every account. Not shown while you\'re using the app.'**
+  String get notifyMailSettingBody;
+
+  /// No description provided for @notifyEventSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected events'**
+  String get notifyEventSetting;
+
+  /// No description provided for @notifyEventSettingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When an appointment or a deadline is found in a new email.'**
+  String get notifyEventSettingBody;
+
+  /// No description provided for @notifyEventSettingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs event detection on arrival (see Local AI).'**
+  String get notifyEventSettingOff;
+
+  /// No description provided for @sectionUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get sectionUpdates;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail Smart {version} is available.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get updateDownload;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updateNews;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the update… {percent}. The app will restart when it\'s done.'**
+  String updateDownloading(String percent);
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update didn\'t work. Check your connection and try again.'**
+  String get updateFailed;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for new versions'**
+  String get updateCheck;
+
+  /// No description provided for @updateCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, on GitHub. Nothing is installed without your consent.'**
+  String get updateCheckBody;
+
+  /// No description provided for @updateCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get updateCheckNow;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check. Verify your connection.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String updateCurrent(String version);
+
+  /// No description provided for @updateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have the latest version ({version}).'**
+  String updateNone(String version);
+
+  /// No description provided for @notifyUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail Smart {version} is available'**
+  String notifyUpdate(String version);
+
+  /// No description provided for @notifyUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to update it.'**
+  String get notifyUpdateBody;
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Mail Smart'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get trayQuit;
+
+  /// No description provided for @notifyManyMails.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new email} other{{count} new emails}}'**
+  String notifyManyMails(int count);
+
+  /// No description provided for @notifyEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event: {title}'**
+  String notifyEvent(String title);
+
+  /// No description provided for @notifyDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline: {title}'**
+  String notifyDeadline(String title);
+
+  /// No description provided for @notifyMoreEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{and 1 more} other{and {count} more}}'**
+  String notifyMoreEvents(int count);
+
+  /// No description provided for @notifyStillRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail Smart is still running'**
+  String get notifyStillRunning;
+
+  /// No description provided for @notifyStillRunningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will let you know about new emails. To quit: right-click the icon next to the clock, then Quit.'**
+  String get notifyStillRunningBody;
+
   /// No description provided for @aiDownloadNeeded.
   ///
   /// In en, this message translates to:

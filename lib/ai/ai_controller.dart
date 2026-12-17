@@ -60,6 +60,8 @@ class AiController extends ChangeNotifier {
 
   static const _enabledKey = 'ai_enabled';
   static const _sinceKey = 'ai_enabled_since';
+  static const _onArrivalKey = 'ai_on_arrival';
+  static const _batteryKey = 'ai_on_battery';
 
   final AiModel model;
   final bool supported;
@@ -74,6 +76,17 @@ class AiController extends ChangeNotifier {
 
   /// Da quando è attiva: le email precedenti si analizzano solo aprendole.
   DateTime? enabledSince;
+
+  bool _onArrival = true;
+
+  /// Vero: cerca gli eventi appena arriva un'email. Falso: solo quando la si
+  /// apre.
+  bool get onArrival => _onArrival;
+
+  bool _runOnBattery = false;
+
+  /// Vero: le nuove email si analizzano anche senza alimentatore.
+  bool get runOnBattery => _runOnBattery;
 
   AiStatus _status = AiStatus.absent;
   AiStatus get status => _status;
@@ -98,6 +111,8 @@ class AiController extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(_enabledKey) ?? false;
       enabledSince = DateTime.tryParse(prefs.getString(_sinceKey) ?? '');
+      _onArrival = prefs.getBool(_onArrivalKey) ?? true;
+      _runOnBattery = prefs.getBool(_batteryKey) ?? false;
       // Il nome definitivo lo prende solo un file già verificato.
       final file = await _file();
       if (await file.exists()) {
@@ -127,6 +142,26 @@ class AiController extends ChangeNotifier {
     } else {
       await classifier.release();
     }
+  }
+
+  Future<void> setOnArrival(bool value) async {
+    if (value == _onArrival) return;
+    _onArrival = value;
+    // Le email arrivate nel frattempo non si analizzano tutte insieme.
+    if (value) enabledSince = DateTime.now();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onArrivalKey, value);
+    if (value) {
+      await prefs.setString(_sinceKey, enabledSince!.toIso8601String());
+    }
+  }
+
+  Future<void> setRunOnBattery(bool value) async {
+    _runOnBattery = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_batteryKey, value);
   }
 
   /// Scarica il modello, riprendendo un download interrotto.

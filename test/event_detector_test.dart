@@ -52,6 +52,26 @@ void main() {
     expect(e.quote, startsWith('Ci vediamo il'));
   });
 
+  test('avvisa solo per eventi nuovi trovati in background', () async {
+    final found = <String>[];
+    detector.dispose();
+    detector = EventDetector(
+      store: store,
+      ai: ai,
+      onBattery: () => false,
+      onFound: (list) => found.addAll(list.map((e) => e.messageKey)),
+    );
+    // Aperta dall'utente: la sta già leggendo.
+    detector.open(_mail(1, 'Cena'), 'INBOX');
+    await _until(() => store.isAnalyzed('<1@x>'));
+    // Un promemoria dello stesso evento, poi uno diverso.
+    detector
+      ..enqueue('<2@x>', 'INBOX', () async => _mail(2, 'Cena'))
+      ..enqueue('<3@x>', 'INBOX', () async => _mail(3, 'Treno'));
+    await _until(() => store.isAnalyzed('<3@x>'));
+    expect(found, ['<3@x>']);
+  });
+
   test('annullati e date qualsiasi non diventano eventi', () async {
     for (final (i, kind) in [DateKind.cancelled, DateKind.other].indexed) {
       model.kind = kind;

@@ -48,6 +48,31 @@ class FakeMailServer {
   late ServerSocket _smtp;
   final _sockets = <Socket>[];
 
+  /// Connessioni in ascolto (IDLE), con la cartella aperta.
+  final _idling = <Socket, String?>{};
+
+  /// Quante email della Posta in arrivo conosce ogni connessione: come un
+  /// server vero, le altre si annunciano alla prossima occasione.
+  final _known = <Socket, int>{};
+
+  void _announce(Socket c) {
+    final count = folders['INBOX']!.length;
+    if (_idling[c] != 'INBOX' || count <= (_known[c] ?? 0)) return;
+    _known[c] = count;
+    c.write('* $count EXISTS\r\n');
+  }
+
+  /// Arriva una nuova email in Posta in arrivo.
+  FakeMessage deliver(String subject, {Set<String>? flags, String? source}) {
+    final m = FakeMessage(_nextUid++, subject, flags: flags, source: source);
+    folders['INBOX']!.add(m);
+    _idling.keys.toList().forEach(_announce);
+    return m;
+  }
+
+  /// Connessioni in ascolto sulla Posta in arrivo.
+  int get listening => _idling.values.where((b) => b == 'INBOX').length;
+
   AccountConfig get account => AccountConfig(
     email: 'mario@example.com',
     displayName: 'Mario Rossi',
@@ -139,6 +164,7 @@ class FakeMailServer {
     var literalLeft = 0;
     List<FakeMessage> box() => folders[selected] ?? [];
 
+    c.done.whenComplete(() => _idling.remove(c)).ignore();
     _lines(c).listen((l) {
       if (appendTag != null) {
         literalLeft -= utf8.encode(l).length + 2;
@@ -152,6 +178,7 @@ class FakeMailServer {
       if (l.isEmpty) return;
       commands.add(l);
       if (l == 'DONE') {
+        _idling.remove(c);
         if (answersDone) c.write('$idleTag OK IDLE done\r\n');
         return;
       }
@@ -192,6 +219,7 @@ class FakeMailServer {
           ok();
         case 'SELECT':
           selected = _unquote(args.split(' (').first);
+          if (selected == 'INBOX') _known[c] = box().length;
           c
             ..write('* ${box().length} EXISTS\r\n')
             ..write('* 0 RECENT\r\n')
@@ -204,7 +232,9 @@ class FakeMailServer {
           ok();
         case 'IDLE':
           idleTag = tag;
+          _idling[c] = selected;
           c.write('+ idling\r\n');
+          _announce(c);
         case 'FETCH':
           final set = args.split(' ').first;
           for (final m in pick(set)) {

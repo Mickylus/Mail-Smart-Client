@@ -12,6 +12,7 @@ dependencies:
   file_selector: ^1.1.0
   flutter:
     sdk: flutter
+  flutter_local_notifications_windows: ^4.1.0
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^11.2.0

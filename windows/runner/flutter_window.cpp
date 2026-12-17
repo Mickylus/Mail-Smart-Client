@@ -4,8 +4,11 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project,
+                             bool start_hidden)
+    : project_(project),
+      start_hidden_(start_hidden),
+      previous_foreground_(GetForegroundWindow()) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -27,8 +30,16 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  desktop_ = std::make_unique<Desktop>(
+      GetHandle(), flutter_controller_->engine()->messenger(),
+      [this]() { flutter_controller_->ForceRedraw(); });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    if (start_hidden_) {
+      this->GiveBackFocus();
+    } else {
+      this->Show();
+    }
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -36,10 +47,21 @@ bool FlutterWindow::OnCreate() {
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
 
+  if (start_hidden_) {
+    GiveBackFocus();
+  }
   return true;
 }
 
+void FlutterWindow::GiveBackFocus() {
+  if (!IsWindowVisible(GetHandle()) && GetForegroundWindow() == GetHandle() &&
+      previous_foreground_ != nullptr) {
+    SetForegroundWindow(previous_foreground_);
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  desktop_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +73,14 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (desktop_) {
+    std::optional<LRESULT> result =
+        desktop_->HandleMessage(message, wparam, lparam);
+    if (result) {
+      return *result;
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

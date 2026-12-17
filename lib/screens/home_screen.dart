@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../ai/detected_event.dart';
+import '../background/mail_monitor.dart';
+import '../background/mail_opener.dart';
 import '../data/account_store.dart';
 import '../data/layout_prefs.dart';
 import '../data/mail_selection.dart';
@@ -23,13 +25,21 @@ import '../widgets/message_view.dart';
 import '../widgets/panels.dart';
 import '../widgets/settings_dialog.dart';
 import '../widgets/sidebar.dart';
+import '../widgets/updates.dart';
 import 'setup_screen.dart';
 
 /// Crea la connessione per l'account attivo e la ricrea quando cambia.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.accounts});
+  const HomeScreen({
+    super.key,
+    required this.accounts,
+    this.monitor,
+    this.opener,
+  });
 
   final AccountStore accounts;
+  final MailMonitor? monitor;
+  final MailOpener? opener;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +52,8 @@ class HomeScreen extends StatelessWidget {
           key: ValueKey(active.id),
           account: active,
           accounts: accounts,
+          monitor: monitor,
+          opener: opener,
         );
       },
     );
@@ -53,10 +65,14 @@ class _AccountSession extends StatefulWidget {
     super.key,
     required this.account,
     required this.accounts,
+    this.monitor,
+    this.opener,
   });
 
   final AccountConfig account;
   final AccountStore accounts;
+  final MailMonitor? monitor;
+  final MailOpener? opener;
 
   @override
   State<_AccountSession> createState() => _AccountSessionState();
@@ -65,11 +81,20 @@ class _AccountSession extends StatefulWidget {
 class _AccountSessionState extends State<_AccountSession> {
   MailService? _service;
   String? _error;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onShow: _retryIfFailed);
     _start();
+  }
+
+  /// All'avvio con Windows la rete può non esserci ancora: si riprova quando
+  /// la finestra torna visibile.
+  void _retryIfFailed() {
+    final service = _service;
+    if (service?.status == ConnectionStatus.error) service!.retry();
   }
 
   Future<void> _start() async {
@@ -81,13 +106,18 @@ class _AccountSessionState extends State<_AccountSession> {
       );
       return;
     }
-    final service = MailService(widget.account, pwd);
+    final service = MailService(
+      widget.account,
+      pwd,
+      analyzer: widget.monitor?.analyzerFor(widget.account, pwd),
+    );
     setState(() => _service = service);
     await service.connect();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _service?.dispose();
     super.dispose();
   }
@@ -102,7 +132,11 @@ class _AccountSessionState extends State<_AccountSession> {
             : ErrorPanel(message: _error!),
       );
     }
-    return _MailHome(service: service, accounts: widget.accounts);
+    return _MailHome(
+      service: service,
+      accounts: widget.accounts,
+      opener: widget.opener,
+    );
   }
 }
 
@@ -110,10 +144,11 @@ class _AccountSessionState extends State<_AccountSession> {
 /// - largo (>= 1000px): sidebar + lista + lettura (3 colonne)
 /// - stretto: lista con menu laterale; il messaggio si apre in una nuova pagina.
 class _MailHome extends StatefulWidget {
-  const _MailHome({required this.service, required this.accounts});
+  const _MailHome({required this.service, required this.accounts, this.opener});
 
   final MailService service;
   final AccountStore accounts;
+  final MailOpener? opener;
 
   @override
   State<_MailHome> createState() => _MailHomeState();
@@ -144,6 +179,26 @@ class _MailHomeState extends State<_MailHome> {
       if (mounted) showInfo(context, text);
     };
     _lifecycle = AppLifecycleListener(onExitRequested: _beforeExit);
+    widget.opener?.ready.addListener(_openPending);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
+  }
+
+  /// Apre l'email di una notifica, appena la posta è pronta.
+  void _openPending() {
+    if (!mounted ||
+        !_s.isConnected ||
+        _s.currentMailbox == null ||
+        _s.loadingMessages) {
+      return;
+    }
+    final target = widget.opener?.take(_s.account.id);
+    if (target == null) return;
+    if (target.uid != null) {
+      _openMail(() => _s.openMessage(target.path, target.uid, target.key));
+      return;
+    }
+    final inbox = _s.mailboxes.where((b) => b.isInbox).firstOrNull;
+    if (inbox != null) _s.selectMailbox(inbox);
   }
 
   /// Non si chiude l'app a metà di un invio. Se l'invio fallisce si resta
@@ -187,10 +242,12 @@ class _MailHomeState extends State<_MailHome> {
     } else if (!_s.loadingMessages && !_s.searching) {
       _selection.sync(_s.loaded);
     }
+    _openPending();
   }
 
   @override
   void dispose() {
+    widget.opener?.ready.removeListener(_openPending);
     _s.removeListener(_onService);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _s.onNotice = null;
@@ -251,9 +308,12 @@ class _MailHomeState extends State<_MailHome> {
   }
 
   /// Torna all'email da cui viene un evento.
-  Future<void> _openEvent(DetectedEvent event) async {
+  Future<void> _openEvent(DetectedEvent event) =>
+      _openMail(() => _s.openEventMessage(event));
+
+  Future<void> _openMail(Future<MimeMessage?> Function() find) async {
     try {
-      final m = await _s.openEventMessage(event);
+      final m = await find();
       if (!mounted) return;
       if (m == null) {
         showInfo(context, context.l10n.eventMailGone);
@@ -342,6 +402,15 @@ class _MailHomeState extends State<_MailHome> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const UpdateBanner(),
+        Expanded(child: _layout(context)),
+      ],
+    );
+  }
+
+  Widget _layout(BuildContext context) {
     final c = context.colors;
     final prefs = LayoutPrefs.instance;
     return LayoutBuilder(

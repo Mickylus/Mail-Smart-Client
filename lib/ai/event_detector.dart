@@ -27,6 +27,7 @@ class EventDetector {
     required this.store,
     required this.ai,
     this.onIdle,
+    this.onFound,
     this.onBattery = isOnBattery,
     this.retryAfter = const Duration(minutes: 1),
   });
@@ -36,6 +37,9 @@ class EventDetector {
 
   /// Chiamata quando non c'è più nulla in coda.
   final Future<void> Function()? onIdle;
+
+  /// Eventi nuovi in un'email analizzata in background, non in quella aperta.
+  final ValueChanged<List<DetectedEvent>>? onFound;
   final bool Function() onBattery;
 
   /// Ogni quanto ricontrollare se è tornata l'alimentazione.
@@ -107,7 +111,7 @@ class EventDetector {
     ];
     final subject = message.decodeSubject()?.trim() ?? '';
     if (invites.isNotEmpty) {
-      return store.save(job.key, [
+      return _save(job, [
         for (final e in invites)
           DetectedEvent(
             messageKey: job.key,
@@ -141,7 +145,7 @@ class EventDetector {
             dates: dates,
           );
     if (_disposed) return;
-    await store.save(job.key, [
+    await _save(job, [
       for (final (i, label) in labels.indexed)
         if (label.kind == DateKind.appointment ||
             label.kind == DateKind.deadline)
@@ -156,6 +160,20 @@ class EventDetector {
             isDeadline: label.kind == DateKind.deadline,
           ),
     ]);
+  }
+
+  Future<void> _save(_Job job, List<DetectedEvent> found) async {
+    // Un invito e il suo promemoria parlano dello stesso evento.
+    final known = {
+      for (final e in store.upcoming(DateTime.now()))
+        (e.start, e.title.toLowerCase()),
+    };
+    final fresh = [
+      for (final e in found)
+        if (known.add((e.start, e.title.toLowerCase()))) e,
+    ];
+    await store.save(job.key, found);
+    if (!job.urgent && !_disposed && fresh.isNotEmpty) onFound?.call(fresh);
   }
 
   static List<IcsEntry> _invitesIn(MimeMessage message) {

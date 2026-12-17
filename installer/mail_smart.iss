@@ -47,6 +47,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; Il registro toccato alla disinstallazione è quello dell'utente che usa l'app.
+UsedUserAreasWarning=no
 
 [Languages]
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
@@ -70,3 +72,22 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Aggiornamento avviato dall'app (lib/background/updater.dart): la si riapre.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
+
+[UninstallRun]
+; L'app può essere ancora attiva vicino all'orologio: le si chiede di chiudersi.
+Filename: "{app}\{#AppExe}"; Parameters: "--quit"; Flags: runhidden; RunOnceId: "QuitApp"
+
+[Registry]
+; Avvio con Windows (windows/runner/desktop.cpp) e notifiche
+; (lib/background/notifier.dart): li crea l'app, qui si tolgono.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MailSmart"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Mickylus.MailSmart"; ValueType: none; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{7d0b1c52-5a0e-4c55-9b0c-2f6f4b8a91e3}"; ValueType: none; Flags: dontcreatekey uninsdeletekey
+
+[Code]
+function ShouldRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

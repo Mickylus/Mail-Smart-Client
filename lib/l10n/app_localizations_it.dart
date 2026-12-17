@@ -499,6 +499,179 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aiDetectEvents => 'Rileva eventi e scadenze nelle email';
 
   @override
+  String get aiWhen => 'Quando cercare gli eventi';
+
+  @override
+  String get aiWhenArrives => 'All\'arrivo';
+
+  @override
+  String get aiWhenOpened => 'Quando apro l\'email';
+
+  @override
+  String get aiWhenArrivesBody =>
+      'Le nuove email in Posta in arrivo si analizzano da sole, in tutti gli account.';
+
+  @override
+  String get aiOnBattery => 'Analizza anche a batteria';
+
+  @override
+  String get aiOnBatteryBody =>
+      'Consuma di più. Se è spento, le nuove email aspettano l\'alimentatore; quella che apri si analizza comunque.';
+
+  @override
+  String get aiWhenOpenedBody =>
+      'Si analizza solo l\'email che apri. Non arrivano notifiche di eventi.';
+
+  @override
+  String get sectionBackground => 'In background';
+
+  @override
+  String get onClose => 'Quando chiudo la finestra';
+
+  @override
+  String get onCloseHide => 'Resta attiva';
+
+  @override
+  String get onCloseQuit => 'Termina';
+
+  @override
+  String get autostart => 'Apri all\'avvio di Windows';
+
+  @override
+  String get autostartBody =>
+      'Parte nascosta, con l\'icona vicino all\'orologio.';
+
+  @override
+  String get sectionNotifications => 'Notifiche';
+
+  @override
+  String get notifyMailSetting => 'Nuove email';
+
+  @override
+  String get notifyMailSettingBody =>
+      'Mittente e oggetto, per tutti gli account. Non compaiono mentre usi l\'app.';
+
+  @override
+  String get notifyEventSetting => 'Eventi rilevati';
+
+  @override
+  String get notifyEventSettingBody =>
+      'Quando viene trovato un appuntamento o una scadenza in una nuova email.';
+
+  @override
+  String get notifyEventSettingOff =>
+      'Serve il rilevamento degli eventi all\'arrivo (vedi IA locale).';
+
+  @override
+  String get sectionUpdates => 'Aggiornamenti';
+
+  @override
+  String updateAvailable(String version) {
+    return 'È uscita Mail Smart $version.';
+  }
+
+  @override
+  String get updateNow => 'Aggiorna';
+
+  @override
+  String get updateDownload => 'Scarica';
+
+  @override
+  String get updateLater => 'Più tardi';
+
+  @override
+  String get updateNews => 'Novità';
+
+  @override
+  String updateDownloading(String percent) {
+    return 'Scarico l\'aggiornamento… $percent. Alla fine l\'app si riavvia.';
+  }
+
+  @override
+  String get updateFailed =>
+      'Aggiornamento non riuscito. Controlla la connessione e riprova.';
+
+  @override
+  String get updateCheck => 'Cerca nuove versioni';
+
+  @override
+  String get updateCheckBody =>
+      'Una volta al giorno, su GitHub. Nulla si installa senza il tuo consenso.';
+
+  @override
+  String get updateCheckNow => 'Controlla ora';
+
+  @override
+  String get updateChecking => 'Controllo in corso…';
+
+  @override
+  String get updateCheckFailed =>
+      'Controllo non riuscito. Verifica la connessione.';
+
+  @override
+  String updateCurrent(String version) {
+    return 'Versione in uso: $version';
+  }
+
+  @override
+  String updateNone(String version) {
+    return 'Hai già l\'ultima versione ($version).';
+  }
+
+  @override
+  String notifyUpdate(String version) {
+    return 'È uscita Mail Smart $version';
+  }
+
+  @override
+  String get notifyUpdateBody => 'Apri l\'app per aggiornarla.';
+
+  @override
+  String get trayOpen => 'Apri Mail Smart';
+
+  @override
+  String get trayQuit => 'Esci';
+
+  @override
+  String notifyManyMails(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nuove email',
+      one: '1 nuova email',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyEvent(String title) {
+    return 'Evento: $title';
+  }
+
+  @override
+  String notifyDeadline(String title) {
+    return 'Scadenza: $title';
+  }
+
+  @override
+  String notifyMoreEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'e altri $count',
+      one: 'e un altro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifyStillRunning => 'Mail Smart è ancora attiva';
+
+  @override
+  String get notifyStillRunningBody =>
+      'Ti avvisa delle nuove email. Per chiuderla: tasto destro sull\'icona vicino all\'orologio, poi Esci.';
+
+  @override
   String aiDownloadNeeded(String size) {
     return 'Attivandola si scarica il modello da Hugging Face ($size), una volta sola. Servono circa 2,5 GB di memoria libera.';
   }

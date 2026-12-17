@@ -25,6 +25,9 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
 - **Detected events** (local AI): appointments and deadlines found in your emails, each with the sentence it came from. Add them to Google Calendar, save an `.ics` file for other calendars, or ignore them. They are listed under "Detected events" in the sidebar, and a filter shows only the messages that have them. Calendar invitations are read even with AI turned off.
+- **Runs in the background** (Windows): closing the window keeps the app next to the clock, or quits it, whichever you pick in Settings. It can also start hidden with Windows.
+- **Notifications** (Windows) for new emails and detected events, in every account. Each kind has its own switch, and clicking one opens the email.
+- **Updates** (Windows): when a new version is released, the app offers to download and install it. The portable version opens the download page instead.
 - Light theme, dark theme, or follow the system.
 - Language: System, English or Italiano. "System" picks Italian on Italian systems and English everywhere else.
 
@@ -35,6 +38,8 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 - Local AI runs entirely on your computer: no email text is sent anywhere. Turning it on downloads the model once from Hugging Face (`huggingface.co`).
 - "Open in Google Calendar" opens a page in your browser with the event's title, date and place already filled in, so those go to Google. It only happens when you click it.
 - Detected events are stored on the device and deleted when you remove the account.
+- Notifications show the sender and subject, or the event title and date. Windows may keep them in its notification center and, depending on its settings, show them on the lock screen.
+- To look for updates, the app asks GitHub (`api.github.com`) for the latest release once a day. Nothing about you or your emails is sent. You can turn this off in Settings → Updates.
 
 ## Performance
 
@@ -54,7 +59,7 @@ Turn it on in Settings → Local artificial intelligence. You need Windows, a pr
 
 - The model is [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) (Apache 2.0), run on the processor by llama.cpp through [`llamadart`](https://pub.dev/packages/llamadart). The download is pinned to one version and checked with SHA-256.
 - Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
-- It analyzes emails that reach the Inbox of the active account after you turn it on, while the computer is plugged in, plus any email you open. Analyzing never marks an email as read.
+- You choose when it looks for events: as soon as an email reaches the Inbox of any account, or only when you open one. On arrival, it covers emails received after you turn it on, and waits for the charger when the computer is on battery, unless you turn on "Analyze on battery too". Analyzing never marks an email as read.
 - The model is unloaded from memory after two minutes without work.
 
 ## Getting started
@@ -107,6 +112,12 @@ lib/
   ai/event_detector.dart    analysis queue: the open email first, then new ones
   ai/event_store.dart       detected events, per account
   ai/calendar.dart          reads invitations, writes .ics files and Google Calendar links
+  ai/mail_analyzer.dart     analysis of one account, shared by the window and the background check
+  background/mail_monitor.dart  watches the Inbox of every account
+  background/notifier.dart  Windows notifications
+  background/mail_opener.dart  opens the email behind a notification
+  background/desktop.dart   tray icon, closing, start with Windows (native side: windows/runner/desktop.cpp)
+  background/updater.dart   checks GitHub Releases, downloads and starts the installer
   data/account_store.dart   saved accounts, passwords in the keychain, server discovery
   data/mail_service.dart    IMAP/SMTP connection (enough_mail), folders, messages, sending, caching
   data/message_window.dart  loaded messages, kept in step with the server
