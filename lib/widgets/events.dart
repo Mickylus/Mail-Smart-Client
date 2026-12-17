@@ -290,7 +290,7 @@ class AiSettings extends StatelessWidget {
               title: Text(l.aiDetectEvents, style: TextStyle(color: c.text)),
               subtitle: Text(
                 !ai.supported
-                    ? l.aiOnlyWindows
+                    ? l.aiNotSupported
                     : switch (ai.status) {
                         AiStatus.absent => l.aiDownloadNeeded(size),
                         AiStatus.downloading => l.aiDownloading(percent, size),

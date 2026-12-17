@@ -187,13 +187,19 @@ class _SettingsView extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       value: false,
                       onChanged: null,
-                      title: Text(
-                        label,
-                        style: TextStyle(
-                          color: c.textMuted.withValues(alpha: 0.7),
-                        ),
+                      title: Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: c.textMuted.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          const ComingSoonBadge(),
+                        ],
                       ),
-                      secondary: const ComingSoonBadge(),
                     ),
                 ],
               ),

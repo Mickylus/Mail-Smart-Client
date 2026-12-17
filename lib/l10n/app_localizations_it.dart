@@ -521,7 +521,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'Download non riuscito. Controlla la connessione e lo spazio su disco.';
 
   @override
-  String get aiOnlyWindows => 'Per ora disponibile solo su Windows.';
+  String get aiNotSupported =>
+      'Per ora serve Windows, con un processore che supporta AVX2 (quasi tutti dal 2013).';
 
   @override
   String get aiRemoveModel => 'Rimuovi il modello';

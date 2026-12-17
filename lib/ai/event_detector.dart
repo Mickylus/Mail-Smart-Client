@@ -6,12 +6,13 @@ import 'package:flutter/foundation.dart';
 
 import '../utils/html_text.dart';
 import 'ai_controller.dart';
-import 'battery.dart';
+
 import 'calendar.dart';
 import 'date_classifier.dart';
 import 'date_finder.dart';
 import 'detected_event.dart';
 import 'event_store.dart';
+import 'windows.dart';
 
 typedef _Job = ({
   String key,

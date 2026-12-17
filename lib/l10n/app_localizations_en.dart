@@ -520,7 +520,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download failed. Check your connection and disk space.';
 
   @override
-  String get aiOnlyWindows => 'Only available on Windows for now.';
+  String get aiNotSupported =>
+      'For now it needs Windows and a processor with AVX2 (most since 2013).';
 
   @override
   String get aiRemoveModel => 'Remove the model';

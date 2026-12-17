@@ -60,6 +60,16 @@ void main() {
         await tester.tap(find.byTooltip(l.menu));
         await settle();
       }
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(l.detectedEvents),
+            matching: find.byType(Row),
+          ),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text(l.detectedEvents));
       await settle();
       expect(find.text('Evento: Cena'), findsOneWidget);
@@ -105,7 +115,7 @@ void main() {
     expect(t.widget<SwitchListTile>(find.byType(SwitchListTile)).value, false);
 
     await show(AiController(supported: false, classifier: FakeClassifier()));
-    expect(find.text(l.aiOnlyWindows), findsOneWidget);
+    expect(find.text(l.aiNotSupported), findsOneWidget);
     expect(
       t.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
       isNull,

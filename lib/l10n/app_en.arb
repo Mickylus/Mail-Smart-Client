@@ -179,7 +179,7 @@
   "aiModelReady": "Model downloaded ({size}). New emails are analyzed while the computer is plugged in; the open one always is.",
   "@aiModelReady": { "placeholders": { "size": { "type": "String" } } },
   "aiDownloadFailed": "Download failed. Check your connection and disk space.",
-  "aiOnlyWindows": "Only available on Windows for now.",
+  "aiNotSupported": "For now it needs Windows and a processor with AVX2 (most since 2013).",
   "aiRemoveModel": "Remove the model",
   "aiStatusOn": "Local AI on",
   "aiStatusOff": "Local AI off",
