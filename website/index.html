@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mail Smart — client email veloce e riservato</title>
-<meta name="description" content="Mail Smart è un client email gratuito, veloce e riservato per Windows, presto anche per macOS, Linux, Android e iOS. Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP.">
+<title>Mail Smart, client email</title>
+<meta name="description" content="Mail Smart è un client email gratuito e open source. Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP, e trova appuntamenti e scadenze nelle email con un'IA locale.">
 <meta name="keywords" content="Mail Smart, Mail Smart Client, client email, app email, IMAP, Gmail, iCloud, Yahoo, open source, Flutter">
-<meta name="author" content="Michele Valiati">
+<meta name="author" content="Michele Valiati, Andrea Fusari">
 <meta name="robots" content="index, follow">
 <!-- Verifica di Google Search Console: non rimuovere -->
 <meta name="google-site-verification" content="oqIiy4ggvTm9NbWcsFFt6T2R1H1-XSa4ks6o15w3U6s">
@@ -18,8 +18,8 @@
 <!-- Anteprima quando il link viene condiviso (WhatsApp, Telegram, social) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mail Smart">
-<meta property="og:title" content="Mail Smart — client email veloce e riservato">
-<meta property="og:description" content="Gratis, per Windows (presto anche macOS, Linux, Android e iOS). Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP. Le tue password restano sul tuo computer.">
+<meta property="og:title" content="Mail Smart, client email">
+<meta property="og:description" content="Gratuito e open source. Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP, e trova appuntamenti e scadenze nelle email con un'IA locale.">
 <meta property="og:url" content="https://mickylus.github.io/Mail-Smart-Client/">
 <meta property="og:locale" content="it_IT">
 <meta property="og:locale:alternate" content="en_US">
@@ -32,13 +32,16 @@
   "@type": "SoftwareApplication",
   "name": "Mail Smart",
   "alternateName": "Mail Smart Client",
-  "description": "Client email gratuito, veloce e riservato. Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP.",
+  "description": "Client email gratuito e open source. Funziona con Gmail, iCloud, Yahoo e qualsiasi casella IMAP.",
   "applicationCategory": "CommunicationApplication",
   "operatingSystem": "Windows",
   "downloadUrl": "https://github.com/Mickylus/Mail-Smart-Client/releases/latest",
   "url": "https://mickylus.github.io/Mail-Smart-Client/",
   "codeRepository": "https://github.com/Mickylus/Mail-Smart-Client",
-  "author": { "@type": "Person", "name": "Michele Valiati" },
+  "author": [
+    { "@type": "Person", "name": "Michele Valiati", "url": "https://github.com/Mickylus" },
+    { "@type": "Person", "name": "Andrea Fusari" }
+  ],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
 }
 </script>
@@ -117,11 +120,11 @@
        data-scene dice quale, main.js aggiunge b1, b2, b3 per i suoi tempi. -->
   <div class="tour">
     <section class="step hero" data-scene="arrive">
-      <h1 data-i18n="heroTitle">La tua posta resta tra te e il tuo provider</h1>
-      <p class="lead" data-i18n="heroLead">Mail Smart è un client email gratuito e open source per Windows. Funziona con Gmail, iCloud, Yahoo e con qualsiasi casella IMAP, anche quella aziendale. Le password restano sul tuo computer.</p>
+      <h1 data-i18n="heroTitle">Un client email che trova appuntamenti e scadenze</h1>
+      <p class="lead" data-i18n="heroLead">Mail Smart è gratuito e open source. Si collega a Gmail, iCloud, Yahoo e a qualsiasi casella IMAP, anche aziendale. Se attivi l'IA locale, cerca date e impegni nelle email direttamente sul tuo computer.</p>
       <div class="cta">
-        <a class="btn big" href="#download"><svg class="i"><use href="#i-download"/></svg><span data-i18n="ctaDownload">Scarica per Windows</span></a>
-        <a class="btn big quiet" href="#features" data-i18n="ctaMore">Guarda come funziona</a>
+        <a class="btn big" href="#download"><svg class="i"><use href="#i-download"/></svg><span data-i18n="ctaDownload">Scarica</span></a>
+        <a class="btn big quiet" href="#features" data-i18n="ctaMore">Vedi le funzioni</a>
       </div>
       <p class="small" data-i18n="platforms">Windows 10 e 11 a 64 bit. In arrivo su macOS, Linux, Android e iOS.</p>
     </section>
@@ -204,25 +207,20 @@
 
     <div class="steps" id="features">
       <section class="step" data-scene="event">
-        <h2 data-i18n="s1t">Trova gli appuntamenti nelle email</h2>
-        <p data-i18n="s1p">Un modello di intelligenza artificiale che gira sul tuo PC riconosce visite, riunioni e scadenze. Ogni evento mostra la frase da cui viene e con un clic finisce in Google Calendar o in un altro calendario.</p>
+        <h2 data-i18n="s1t">Rilevamento di appuntamenti e scadenze</h2>
+        <p data-i18n="s1p">L'app cerca le date nel testo delle email, in italiano e in inglese. Un modello di IA sul tuo PC stabilisce poi se si tratta di un appuntamento o di una scadenza e propone un titolo. Accanto all'evento vedi la frase da cui è stato ricavato. Puoi aprirlo in Google Calendar o salvarlo come file .ics per altri calendari.</p>
       </section>
       <section class="step" data-scene="compose">
-        <h2 data-i18n="s2t">Sa già a chi stai scrivendo</h2>
-        <p data-i18n="s2p">Bastano due lettere e compaiono le persone con cui parli davvero, in ordine di frequenza e di recenza. I contatti restano sul tuo dispositivo.</p>
+        <h2 data-i18n="s2t">Suggerimenti dei destinatari</h2>
+        <p data-i18n="s2p">Mentre scrivi un nome o un indirizzo, l'app propone i contatti che corrispondono. L'elenco si crea dalle email in Posta in arrivo e Inviati, senza importare una rubrica, e mette prima le persone con cui scambi più messaggi e quelle più recenti.</p>
       </section>
       <section class="step" data-scene="sort">
-        <h2 data-i18n="s3t">Trascina, e l'email è al suo posto</h2>
-        <p data-i18n="s3p">Crea le categorie che ti servono e spostaci una o più email. Se sbagli, annulli. Sul Cestino, le elimini.</p>
+        <h2 data-i18n="s3t">Categorie e spostamento delle email</h2>
+        <p data-i18n="s3p">Le categorie sono cartelle sul server (su Gmail, etichette), quindi le ritrovi anche dal telefono o dal sito del provider. Seleziona una o più email con Ctrl o Maiusc e trascinale sulla cartella nella barra laterale. Spostamenti ed eliminazioni si possono annullare, tranne quelle dal Cestino.</p>
       </section>
       <section class="step" data-scene="full">
-        <h2 data-i18n="s4t">Leggi senza nient'altro intorno</h2>
-        <p data-i18n="s4p">Con un doppio clic l'email occupa tutta la finestra: spariscono elenco, cartelle e barre. Puoi anche ingrandire o rimpicciolire l'intera interfaccia, dall'80% al 150%.</p>
-      </section>
-      <section class="step" data-scene="glass">
-        <h2 data-i18n="s5t">Decidi tu quanto vedere lo sfondo</h2>
-        <p data-i18n="s5p">Tieni le sfumature di Nebbia o carica una tua foto, poi regola la trasparenza dei riquadri. Provala qui: la finestra dell'app cambia subito.</p>
-        <label class="slider"><span data-i18n="s5l">Trasparenza dei riquadri</span><output id="glass-out">34%</output><input type="range" id="glass" min="0" max="80" value="34"></label>
+        <h2 data-i18n="s4t">Lettura a schermo intero</h2>
+        <p data-i18n="s4p">Con un doppio clic l'email occupa tutta la finestra e restano visibili solo i comandi per rispondere, inoltrare, archiviare ed eliminare. Con Esc torni all'elenco, nello stesso punto di prima.</p>
       </section>
     </div>
   </div>
@@ -230,11 +228,11 @@
   <!-- ================= VELOCITÀ ================= -->
   <section class="panel block split" id="speed">
     <div>
-      <h2 data-i18n="spdTitle">Un'email con un PDF da 20 MB si apre subito</h2>
-      <p data-i18n="spdLead">Mail Smart scarica prima il testo e le immagini. Gli allegati grandi arrivano solo quando li apri o li salvi.</p>
+      <h2 data-i18n="spdTitle">Gli allegati grandi si scaricano solo quando servono</h2>
+      <p data-i18n="spdLead">Se un'email supera i 512 KB, Mail Smart scarica il testo e le immagini e lascia gli altri allegati sul server finché non li apri o li salvi. Un messaggio con un PDF da 20 MB si legge quindi senza aspettare il PDF.</p>
       <ul class="checks">
-        <li><svg class="i"><use href="#i-check"/></svg><span data-i18n="spd1">Le ultime email aperte restano in memoria: riaprirle è istantaneo.</span></li>
-        <li><svg class="i"><use href="#i-check"/></svg><span data-i18n="spd2">Le nuove email arrivano in tempo reale, senza aggiornare.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span data-i18n="spd1">Le ultime email aperte restano in memoria e si riaprono senza scaricarle di nuovo, tranne quelle più pesanti.</span></li>
+        <li><svg class="i"><use href="#i-check"/></svg><span data-i18n="spd2">Le nuove email compaiono appena il server le segnala (IMAP IDLE). Se il server non lo permette, l'app controlla a intervalli regolari.</span></li>
       </ul>
     </div>
     <div class="race" id="race">
@@ -247,47 +245,46 @@
   <!-- ================= PRIVACY ================= -->
   <section class="panel dark block" id="privacy">
     <div class="split top">
-      <h2 data-i18n="prvTitle">Tutte le connessioni che fa, una per una</h2>
-      <p data-i18n="prvLead">Non esiste un server di Mail Smart e non serve un account. Le password sono nel portachiavi di Windows, mai in chiaro. Niente pubblicità, niente tracciamento.</p>
+      <h2 data-i18n="prvTitle">A quali servizi si collega l'app</h2>
+      <p data-i18n="prvLead">Mail Smart parla direttamente con il tuo provider, senza server intermedi e senza un account da creare. Le password sono salvate cifrate sul computer. L'analisi dell'IA avviene in locale e il testo delle email non viene inviato ad altri servizi.</p>
     </div>
     <div class="links">
       <div class="from"><svg class="i"><use href="#i-mail"/></svg><span data-i18n="cPc">Il tuo PC</span></div>
       <ul>
-        <li style="--t:2.4s"><i class="wire"></i><div><strong data-i18n="c1t">Il tuo provider email</strong><span data-i18n="c1p">La posta che leggi e invii, in collegamento diretto.</span></div><em data-i18n="cAlways">Sempre</em></li>
-        <li style="--t:6s"><i class="wire"></i><div><strong data-i18n="c2t">Loghi dei mittenti</strong><span data-i18n="c2p">Solo il dominio, mai l'indirizzo.</span></div><em data-i18n="cOff">Puoi spegnerlo</em></li>
-        <li style="--t:9s"><i class="wire"></i><div><strong>GitHub</strong><span data-i18n="c3p">Una volta al giorno, per cercare nuove versioni.</span></div><em data-i18n="cOff">Puoi spegnerlo</em></li>
-        <li class="none"><i class="wire"></i><div><strong data-i18n="c4t">IA in cloud</strong><span data-i18n="c4p">Il testo delle email non viene inviato a nessuno: il modello gira sul tuo computer.</span></div><em data-i18n="cNever">Mai</em></li>
+        <li style="--t:2.4s"><i class="wire"></i><div><strong data-i18n="c1t">Il tuo provider email</strong><span data-i18n="c1p">Per leggere, inviare e organizzare la posta, tramite IMAP e SMTP.</span></div><em data-i18n="cAlways">Sempre</em></li>
+        <li style="--t:6s"><i class="wire"></i><div><strong data-i18n="c2t">Google, per i loghi dei mittenti</strong><span data-i18n="c2p">Riceve solo il dominio del mittente, per esempio amazon.it, e restituisce il logo.</span></div><em data-i18n="cOff">Puoi spegnerlo</em></li>
+        <li style="--t:9s"><i class="wire"></i><div><strong>GitHub</strong><span data-i18n="c3p">Una volta al giorno, per controllare se c'è una nuova versione.</span></div><em data-i18n="cOff">Puoi spegnerlo</em></li>
+        <li style="--t:12s"><i class="wire"></i><div><strong data-i18n="c4t">Hugging Face</strong><span data-i18n="c4p">Una volta sola, per scaricare il modello di IA quando la attivi.</span></div><em data-i18n="cWithAi">Solo con l'IA</em></li>
+        <li style="--t:4s"><i class="wire"></i><div><strong data-i18n="c5t">Immagini esterne nelle email</strong><span data-i18n="c5p">Quando apri un'email si scaricano dal server scelto dal mittente, che può così sapere che l'hai aperta.</span></div><em data-i18n="cAlways">Sempre</em></li>
       </ul>
     </div>
   </section>
 
   <!-- ================= IL RESTO ================= -->
   <section class="block bare">
-    <h2 data-i18n="restTitle">E le cose di tutti i giorni</h2>
+    <h2 data-i18n="restTitle">Altre funzioni</h2>
     <dl class="rest">
-      <div><dt data-i18n="f1t">Qualsiasi casella</dt><dd data-i18n="f1p">Gmail, iCloud, Yahoo, Libero, Aruba o il dominio aziendale. Scrivi l'indirizzo: i server li trova da solo.</dd></div>
-      <div><dt data-i18n="f2t">Più account</dt><dd data-i18n="f2p">Aggiungi tutti quelli che vuoi e passa dall'uno all'altro dalla barra laterale.</dd></div>
-      <div><dt data-i18n="f9t">Notifiche</dt><dd data-i18n="f9p">Ti avvisa delle nuove email e degli eventi trovati, in tutti gli account. Con un clic apri il messaggio.</dd></div>
-      <div><dt data-i18n="f10t">Sempre pronta</dt><dd data-i18n="f10p">Chiudi la finestra e resta attiva vicino all'orologio. Può partire con Windows, oppure chiudersi del tutto.</dd></div>
-      <div><dt data-i18n="f4t">Loghi dei mittenti</dt><dd data-i18n="f4p">Banche, negozi e servizi si riconoscono a colpo d'occhio.</dd></div>
-      <div><dt data-i18n="f5t">Tema chiaro e scuro</dt><dd data-i18n="f5p">Ne scegli uno o segui quello del sistema.</dd></div>
-      <div><dt data-i18n="f6t">Italiano e inglese</dt><dd data-i18n="f6p">Segue la lingua del sistema, oppure la scegli tu.</dd></div>
-      <div><dt data-i18n="f11t">Aggiornamenti</dt><dd data-i18n="f11p">Quando esce una nuova versione te la propone. Nulla si installa senza il tuo consenso.</dd></div>
+      <div><dt data-i18n="f1t">Configurazione automatica</dt><dd data-i18n="f1p">Inserisci indirizzo e password e l'app trova i server di Gmail, iCloud, Yahoo, Libero, Aruba e di molti domini aziendali. Se non li trova, li scrivi a mano.</dd></div>
+      <div><dt data-i18n="f2t">Più account</dt><dd data-i18n="f2p">Puoi aggiungere più caselle e cambiare account dalla barra laterale. Le nuove email vengono controllate in tutte, non solo in quella aperta.</dd></div>
+      <div><dt data-i18n="f9t">Notifiche</dt><dd data-i18n="f9p">Avvisi separati per nuove email ed eventi trovati: puoi disattivare gli uni o gli altri. Cliccando si apre il messaggio.</dd></div>
+      <div><dt data-i18n="f10t">Esecuzione in background</dt><dd data-i18n="f10p">Chiudendo la finestra l'app resta nell'area di notifica e continua a controllare la posta. Dalle impostazioni puoi farla avviare con Windows o farla terminare quando chiudi.</dd></div>
+      <div><dt data-i18n="f4t">Loghi dei mittenti</dt><dd data-i18n="f4p">Accanto alle email di aziende e servizi compare il loro logo, preso dal record BIMI del dominio o dall'icona del sito.</dd></div>
+      <div><dt data-i18n="f11t">Aggiornamenti</dt><dd data-i18n="f11p">Quando esce una nuova versione, l'app propone di scaricarla e installarla. La versione portatile apre invece la pagina di download.</dd></div>
     </dl>
   </section>
 
   <!-- ================= IA ================= -->
   <section class="panel block split" id="ai">
     <div>
-      <h2 data-i18n="aiTitle">L'IA è facoltativa</h2>
-      <p data-i18n="aiLead">È spenta finché non la attivi tu, e il resto dell'app funziona anche senza. Scegli se cercare gli eventi appena arriva un'email o solo quando la apri. Quelli già passati non vengono proposti.</p>
-      <p data-i18n="aiNext">In arrivo: riassunti delle conversazioni lunghe e analisi dei PDF allegati.</p>
+      <h2 data-i18n="aiTitle">Come funziona l'IA locale</h2>
+      <p data-i18n="aiLead">All'inizio è disattivata. Quando la attivi dalle impostazioni, l'app scarica il modello Qwen3.5 2B e lo esegue sul processore. Puoi farle analizzare le email appena arrivano oppure solo quando le apri. Gli eventi già passati vengono scartati.</p>
+      <p data-i18n="aiNext">Sono previsti anche i riassunti delle conversazioni lunghe e l'analisi dei PDF allegati.</p>
     </div>
     <dl class="specs">
-      <div><dt data-i18n="sp1t">Modello</dt><dd data-i18n="sp1p">1,2 GB, scaricato una volta sola. Lo rimuovi quando vuoi.</dd></div>
-      <div><dt data-i18n="sp2t">Memoria</dt><dd data-i18n="sp2p">Circa 2,5 GB liberi mentre lavora. L'app mostra quanta ne usa.</dd></div>
-      <div><dt data-i18n="sp3t">Processore</dt><dd data-i18n="sp3p">Con AVX2, cioè quasi tutti dal 2013.</dd></div>
-      <div><dt data-i18n="sp4t">Batteria</dt><dd data-i18n="sp4p">Senza alimentatore le nuove email aspettano, se non decidi diversamente.</dd></div>
+      <div><dt data-i18n="sp1t">Modello</dt><dd data-i18n="sp1p">1,2 GB da scaricare una volta. Si può eliminare dalle impostazioni.</dd></div>
+      <div><dt data-i18n="sp2t">Memoria</dt><dd data-i18n="sp2p">Circa 2,5 GB liberi durante l'analisi. Dopo due minuti di inattività il modello viene scaricato dalla RAM.</dd></div>
+      <div><dt data-i18n="sp3t">Processore</dt><dd data-i18n="sp3p">Deve supportare le istruzioni AVX2, presenti in quasi tutti i modelli dal 2013.</dd></div>
+      <div><dt data-i18n="sp4t">Batteria</dt><dd data-i18n="sp4p">Senza alimentatore l'analisi delle nuove email viene rimandata. Puoi cambiarlo nelle impostazioni.</dd></div>
     </dl>
   </section>
 
@@ -296,11 +293,10 @@
     <h2 data-i18n="faqTitle">Domande frequenti</h2>
     <div class="panel">
       <details><summary data-i18n="q1">Funziona con Gmail?</summary><p data-i18n="a1">Sì. Gmail richiede una "password per le app": attiva la verifica in due passaggi e creala su myaccount.google.com/apppasswords. Lo stesso vale per iCloud e Yahoo.</p></details>
-      <details><summary data-i18n="q2">E con Outlook o Hotmail?</summary><p data-i18n="a2">Non ancora: Microsoft richiede l'accesso OAuth, che arriverà in una prossima versione.</p></details>
+      <details><summary data-i18n="q2">E con Outlook o Hotmail?</summary><p data-i18n="a2">Non ancora. Microsoft richiede l'accesso OAuth, previsto per una prossima versione.</p></details>
       <details id="unsigned"><summary data-i18n="q9">Perché Windows mi avvisa quando la installo?</summary><p data-i18n="a9">Mail Smart non ha ancora una firma digitale, quindi Windows non ne riconosce l'autore. Di solito puoi proseguire con "Ulteriori informazioni", poi "Esegui comunque". Se è attivo il Controllo intelligente delle app, invece, Windows la blocca: non disattivarlo solo per Mail Smart. Per verificare il file, confrontalo con SHA256SUMS.txt nella pagina della versione.</p></details>
-      <details><summary data-i18n="q7">L'IA può sbagliare?</summary><p data-i18n="a7">Sì. Per questo ogni evento riporta la frase dell'email, e nulla finisce nel calendario senza un tuo clic.</p></details>
-      <details><summary data-i18n="q3">Quanto costa?</summary><p data-i18n="a3">Niente. Mail Smart è gratuito e il codice è pubblico, con licenza MIT.</p></details>
-      <details><summary data-i18n="q5">C'è una versione web?</summary><p data-i18n="a5">No: IMAP e SMTP hanno bisogno di connessioni dirette che il browser non permette. Mail Smart è un'app da installare: oggi per Windows, più avanti anche per Mac, Linux e smartphone.</p></details>
+      <details><summary data-i18n="q7">L'IA può sbagliare?</summary><p data-i18n="a7">Sì, può interpretare male una data o non riconoscere un impegno. Controlla la frase riportata accanto all'evento prima di aggiungerlo al calendario: l'app non lo aggiunge mai da sola.</p></details>
+      <details><summary data-i18n="q5">C'è una versione web?</summary><p data-i18n="a5">No, perché i browser non permettono le connessioni dirette richieste da IMAP e SMTP. Per ora l'app è disponibile solo per Windows.</p></details>
     </div>
   </section>
 
@@ -309,8 +305,8 @@
   <section class="panel block download" id="download">
     <div>
       <h2 data-i18n="dlTitle">Scarica Mail Smart</h2>
-      <p data-i18n="dlLead">Gratis e senza registrazione. Ti basta il tuo indirizzo email.</p>
-      <p class="small"><span id="version"></span><span data-i18n="platforms">Windows 10 e 11 a 64 bit. In arrivo su macOS, Linux, Android e iOS.</span> <a href="#unsigned" data-i18n="dlWarn">Windows potrebbe avvisarti: ecco perché.</a></p>
+      <p data-i18n="dlLead">L'installer crea il collegamento nel menu Start e gestisce gli aggiornamenti. La versione portatile si usa estraendo lo zip, senza installazione.</p>
+      <p class="small"><span id="version"></span><span data-i18n="platforms">Windows 10 e 11 a 64 bit. In arrivo su macOS, Linux, Android e iOS.</span> <a href="#unsigned" data-i18n="dlWarn">Cosa fare se Windows mostra un avviso.</a></p>
     </div>
     <div class="get">
       <a class="btn big" href="https://github.com/Mickylus/Mail-Smart-Client/releases/latest/download/MailSmart-Setup.exe"><svg class="i"><use href="#i-download"/></svg><span data-i18n="dlSetup">Scarica l'installer</span></a>
@@ -321,7 +317,7 @@
 </main>
 
 <footer>
-  <span>© <span id="year">2026</span> Michele Valiati</span>
+  <span>© <span id="year">2026</span> <a href="https://github.com/Mickylus" target="_blank" rel="noopener">Michele Valiati</a>, Andrea Fusari</span>
   <span data-i18n="footer">Fatto con Flutter.</span>
   <a href="https://github.com/Mickylus/Mail-Smart-Client" target="_blank" rel="noopener" data-i18n="footerRepo">Codice sorgente su GitHub</a>
 </footer>

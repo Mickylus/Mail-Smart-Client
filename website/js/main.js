@@ -1,4 +1,4 @@
-// Comportamento della pagina: scene della finestra, trasparenza, gara di download,
+// Comportamento della pagina: scene della finestra, gara di download,
 // tema, lingua e versione pubblicata. I testi sono in index.html e i18n.js.
 
 // ---------- Impostazioni ----------
@@ -10,7 +10,6 @@ const BEATS = {                            // quando scattano b1, b2, b3 in ogni
   compose: [700, 1000, 2500],
   sort: [900, 1200, 2300],
   full: [],
-  glass: [],
 };
 const SPEED = 5;                           // 40 Mbit/s = 5 MB al secondo
 const LANES = [0.5, 20];                   // MB scaricati: Mail Smart, messaggio intero
@@ -18,7 +17,6 @@ const LANES = [0.5, 20];                   // MB scaricati: Mail Smart, messaggi
 // ---------- Elementi ----------
 const root = document.documentElement;
 const app = document.getElementById("app");
-const glass = document.getElementById("glass");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const small = matchMedia("(max-width: 900px)");
 const byId = id => document.getElementById(id);
@@ -52,9 +50,7 @@ function watchSteps() {
 small.addEventListener("change", watchSteps);
 watchSteps();
 
-glass.addEventListener("input", () => { glass.dataset.touched = "1"; showGlass(glass.value); });
-
-// Il link "ecco perché" porta a una domanda chiusa: la si apre.
+// Il link sull'avviso di Windows porta a una domanda chiusa: la si apre.
 document.querySelector('a[href="#unsigned"]').addEventListener("click", () => byId("unsigned").open = true);
 
 // ---------- Gara di download ----------
@@ -89,9 +85,6 @@ function play(scene) {
     app.classList.add(`b${i + 1}`);
     countUnread();
   }, still.matches ? 0 : ms));
-  if (scene === "glass" && !glass.dataset.touched) slideGlass(34, 62);
-  else if (scene !== "glass") app.style.removeProperty("--alpha");
-  else showGlass(glass.value);
 }
 
 /** Non lette: cambiano quando l'email arriva, viene aperta o spostata. */
@@ -114,23 +107,6 @@ function aimDrag() {
   };
   const [x0, y0] = at("drag", 60), [x1, y1] = at("drop", 70);
   for (const [k, v] of Object.entries({ x0, y0, x1, y1 })) app.style.setProperty(`--${k}`, `${v}px`);
-}
-
-function showGlass(value) {
-  app.style.setProperty("--alpha", 1 - value / 100);
-  byId("glass-out").textContent = `${Math.round(value)}%`;
-}
-
-/** Muove da solo lo slider la prima volta, per far vedere cosa fa. */
-function slideGlass(from, to) {
-  const start = performance.now(), length = still.matches ? 1 : 1400;
-  requestAnimationFrame(function step(now) {
-    if (glass.dataset.touched || app.dataset.scene !== "glass") return;
-    const t = Math.min(1, Math.max(0, (now - start) / length));
-    glass.value = from + (to - from) * (1 - (1 - t) ** 3);
-    showGlass(glass.value);
-    if (t < 1) requestAnimationFrame(step);
-  });
 }
 
 /** I due download in tempo reale, alla stessa velocità. */

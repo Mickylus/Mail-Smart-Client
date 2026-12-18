@@ -73,8 +73,6 @@ a { color: inherit; text-underline-offset: 3px; }
 [data-mood="sort"] > .mist i:nth-child(3) { --x: 26%; --y: 24%; }
 [data-mood="full"] > .mist i:nth-child(1) { --x: 30%; --y: 14%; }
 [data-mood="full"] > .mist i:nth-child(3) { --x: -30%; --y: -8%; }
-[data-mood="glass"] > .mist i:nth-child(1) { --x: -26%; --y: 18%; }
-[data-mood="glass"] > .mist i:nth-child(2) { --x: 14%; --y: -30%; }
 
 /* ---------- Barra in alto: come quella dell'app ---------- */
 .topbar {
@@ -107,9 +105,6 @@ a { color: inherit; text-underline-offset: 3px; }
   align-self: start; width: 100%; aspect-ratio: 960 / 640; max-height: calc(100svh - 100px);
   border-radius: 12px; box-shadow: var(--window-shadow); overflow: hidden; contain: paint;
 }
-.slider { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; width: min(100%, 380px); font-weight: 500; font-size: 15px; }
-.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 24px; margin: 0; }
-output { font-variant-numeric: tabular-nums; }
 
 /* ---------- La finestra dell'app ----------
    Misure vere, in pixel, su 960x640: main.js la rimpicciolisce con --zoom. */
@@ -210,11 +205,11 @@ output { font-variant-numeric: tabular-nums; }
 .a-pdf strong { display: block; font-size: 13px; color: var(--text); }
 
 /* Scena: eventi */
-.app[data-scene="event"].b1 mark, .app[data-scene="full"] mark, .app[data-scene="glass"] mark { background-size: 100% 100%; }
-.app[data-scene="event"].b2 .a-event, .app[data-scene="full"] .a-event, .app[data-scene="glass"] .a-event { grid-template-rows: 1fr; opacity: 1; }
-.app[data-scene="event"].b3 .a-add, .app[data-scene="full"] .a-add, .app[data-scene="glass"] .a-add { background: var(--action); border-color: var(--action); color: #fff; }
-.app:is([data-scene="event"].b3, [data-scene="full"], [data-scene="glass"]) .a-add > span { translate: 0 -100%; }
-.app:is([data-scene="event"].b3, [data-scene="full"], [data-scene="glass"]) .a-add > span + span { translate: 0 0; }
+.app[data-scene="event"].b1 mark, .app[data-scene="full"] mark { background-size: 100% 100%; }
+.app[data-scene="event"].b2 .a-event, .app[data-scene="full"] .a-event { grid-template-rows: 1fr; opacity: 1; }
+.app[data-scene="event"].b3 .a-add, .app[data-scene="full"] .a-add { background: var(--action); border-color: var(--action); color: #fff; }
+.app:is([data-scene="event"].b3, [data-scene="full"]) .a-add > span { translate: 0 -100%; }
+.app:is([data-scene="event"].b3, [data-scene="full"]) .a-add > span + span { translate: 0 0; }
 
 /* Scena: scrittura */
 .a-compose { position: absolute; right: 26px; bottom: 26px; width: 500px; height: 400px; display: flex; flex-direction: column; border-radius: 14px; background: var(--surface); box-shadow: 0 20px 50px -10px rgba(0, 0, 0, .4), 0 0 0 1px var(--border); opacity: 0; translate: 0 40px; visibility: hidden; transition: translate .5s var(--ease), opacity .3s, visibility 0s .5s; }
@@ -291,8 +286,6 @@ output { font-variant-numeric: tabular-nums; }
 .wire { position: relative; height: 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .wire::after { content: ""; position: absolute; top: -4px; left: 0; width: 14px; height: 10px; border-radius: 3px; background: var(--side-text); animation: packet var(--t) linear infinite; }
 @keyframes packet { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 14px); opacity: 0; } }
-.none .wire { background: none; border-top: 2px dashed color-mix(in srgb, var(--side-muted) 50%, transparent); }
-.none .wire::after { display: none; }
 
 .rest { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 36px 40px; margin: 44px 0 0; }
 dt { font-weight: 600; }
@@ -335,14 +328,14 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 28px; max-width: 1180px; margi
   .a-list > * { width: 390px; }
   .app:is([data-scene="event"], [data-scene="full"]) .a-list { display: none; }
   .app:is([data-scene="event"], [data-scene="full"]) .a-read { display: flex; }
-  .app:is([data-scene="event"], [data-scene="glass"]) .a-bar { height: 0; margin: 0; opacity: 0; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-side { display: block; width: 180px; margin-right: 10px; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-side > * { width: 160px; margin-inline: 10px; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-list { width: 220px; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-list > * { width: 206px; margin-inline: 7px; }
+  .app[data-scene="event"] .a-bar { height: 0; margin: 0; opacity: 0; }
+  .app[data-scene="sort"] .a-side { display: block; width: 180px; margin-right: 10px; }
+  .app[data-scene="sort"] .a-side > * { width: 160px; margin-inline: 10px; }
+  .app[data-scene="sort"] .a-list { width: 220px; }
+  .app[data-scene="sort"] .a-list > * { width: 206px; margin-inline: 7px; }
   .app[data-scene="sort"] .a-bar { height: 0; margin: 0; opacity: 0; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-chips span:nth-child(n+3) { display: none; }
-  .app:is([data-scene="sort"], [data-scene="glass"]) .a-mail time { display: none; }
+  .app[data-scene="sort"] .a-chips span:nth-child(n+3) { display: none; }
+  .app[data-scene="sort"] .a-mail time { display: none; }
   .a-page { padding: 16px 18px; }
   .a-page h4 { font-size: 20px; margin-bottom: 12px; }
   .a-from { margin-bottom: 12px; }
