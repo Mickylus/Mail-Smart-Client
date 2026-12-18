@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -14,10 +15,8 @@ import '../theme/palette.dart';
 import '../utils/format.dart';
 import 'common.dart';
 
-/// "14 gen 2027, 15:30", oppure solo il giorno.
-String eventDateLabel(DetectedEvent e) => e.hasTime
-    ? '${formatDayShort(e.start)}, ${formatTime(e.start)}'
-    : formatDayShort(e.start);
+/// Ogni quanto si aggiorna la RAM mostrata nelle Impostazioni.
+const _memoryEvery = Duration(seconds: 2);
 
 /// Scheda di un evento: titolo, data, frase dell'email e cosa farne.
 class EventCard extends StatelessWidget {
@@ -359,9 +358,63 @@ class AiSettings extends StatelessWidget {
                   label: Text(l.aiRemoveModel),
                 ),
               ),
+            const _MemoryUsage(),
           ],
         );
       },
     );
   }
 }
+
+/// RAM usata dall'app, aggiornata ogni [_memoryEvery] finché è visibile.
+class _MemoryUsage extends StatefulWidget {
+  const _MemoryUsage();
+
+  @override
+  State<_MemoryUsage> createState() => _MemoryUsageState();
+}
+
+class _MemoryUsageState extends State<_MemoryUsage> {
+  late final Timer _timer;
+  int _rss = ProcessInfo.currentRss;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      _memoryEvery,
+      (_) => setState(() => _rss = ProcessInfo.currentRss),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = context.colors.textMuted;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(Icons.memory_rounded, size: 16, color: muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              context.l10n.aiMemory(formatBytes(_rss)),
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "14 gen 2027, 15:30", oppure solo il giorno.
+String eventDateLabel(DetectedEvent e) => e.hasTime
+    ? '${formatDayShort(e.start)}, ${formatTime(e.start)}'
+    : formatDayShort(e.start);

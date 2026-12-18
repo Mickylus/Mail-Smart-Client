@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'detected_event.dart';
 
+final _stamp = RegExp(r'^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$');
+
 /// Un evento letto da un invito `.ics`.
 class IcsEntry {
   const IcsEntry({
@@ -88,6 +90,43 @@ List<IcsEntry> parseIcs(String ics) {
   return out;
 }
 
+/// File da aprire con Outlook, Calendario di Apple e simili.
+String buildIcs(DetectedEvent e) {
+  final (start, end) = _range(e);
+  final type = e.hasTime ? '' : ';VALUE=DATE';
+  // Identificativo stabile, senza riportare il Message-ID dell'email.
+  final uid = base64Url
+      .encode(utf8.encode('${e.title}$start'))
+      .replaceAll('=', '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Mail Smart//IT',
+    'BEGIN:VEVENT',
+    'UID:$uid@mail-smart',
+    'DTSTAMP:${_utc(DateTime.now())}',
+    'DTSTART$type:$start',
+    'DTEND$type:$end',
+    'SUMMARY:${_escape(e.title)}',
+    if (e.location.isNotEmpty) 'LOCATION:${_escape(e.location)}',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].map(_fold).join('\r\n');
+}
+
+/// Pagina di Google Calendar con l'evento già compilato. Contiene solo
+/// titolo, data e luogo: il testo dell'email non si invia.
+Uri googleCalendarUri(DetectedEvent e) {
+  final (start, end) = _range(e);
+  return Uri.https('calendar.google.com', '/calendar/render', {
+    'action': 'TEMPLATE',
+    'text': e.title,
+    'dates': '$start/$end',
+    if (e.location.isNotEmpty) 'location': e.location,
+  });
+}
+
 _Property? _property(String line) {
   // I due punti dentro un parametro tra virgolette non separano il valore.
   final m = RegExp(r'^([\w-]+)((?:;[^=;:]+=(?:"[^"]*"|[^;:]*))*):(.*)$')
@@ -102,8 +141,6 @@ _Property? _property(String line) {
     value: m[3]!.trim(),
   );
 }
-
-final _stamp = RegExp(r'^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$');
 
 /// Data in ora locale, e se ha un'ora.
 (DateTime, bool)? _dateTime(_Property? p, Map<String, List<_ZoneRule>> zones) {
@@ -221,31 +258,6 @@ String _utc(DateTime d) {
   return (_utc(s), _utc(e.end ?? s.add(const Duration(hours: 1))));
 }
 
-/// File da aprire con Outlook, Calendario di Apple e simili.
-String buildIcs(DetectedEvent e) {
-  final (start, end) = _range(e);
-  final type = e.hasTime ? '' : ';VALUE=DATE';
-  // Identificativo stabile, senza riportare il Message-ID dell'email.
-  final uid = base64Url
-      .encode(utf8.encode('${e.title}$start'))
-      .replaceAll('=', '');
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Mail Smart//IT',
-    'BEGIN:VEVENT',
-    'UID:$uid@mail-smart',
-    'DTSTAMP:${_utc(DateTime.now())}',
-    'DTSTART$type:$start',
-    'DTEND$type:$end',
-    'SUMMARY:${_escape(e.title)}',
-    if (e.location.isNotEmpty) 'LOCATION:${_escape(e.location)}',
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].map(_fold).join('\r\n');
-}
-
 /// Le righe oltre i 75 byte si spezzano (RFC 5545).
 String _fold(String line) {
   final out = StringBuffer();
@@ -261,16 +273,4 @@ String _fold(String line) {
     bytes += size;
   }
   return out.toString();
-}
-
-/// Pagina di Google Calendar con l'evento già compilato. Contiene solo
-/// titolo, data e luogo: il testo dell'email non si invia.
-Uri googleCalendarUri(DetectedEvent e) {
-  final (start, end) = _range(e);
-  return Uri.https('calendar.google.com', '/calendar/render', {
-    'action': 'TEMPLATE',
-    'text': e.title,
-    'dates': '$start/$end',
-    if (e.location.isNotEmpty) 'location': e.location,
-  });
 }

@@ -15,8 +15,7 @@ class MailToolbar extends StatelessWidget {
     required this.actions,
     required this.selection,
     required this.onToggleSidebar,
-    required this.fullScreen,
-    required this.onToggleFullScreen,
+    required this.onFullScreen,
   });
 
   final MailService service;
@@ -26,11 +25,8 @@ class MailToolbar extends StatelessWidget {
   /// Null quando la finestra è troppo stretta per la barra laterale intera.
   final VoidCallback? onToggleSidebar;
 
-  /// L'email aperta occupa tutta la finestra.
-  final bool fullScreen;
-
-  /// Null quando non c'è un'email aperta.
-  final VoidCallback? onToggleFullScreen;
+  /// Apre l'email a schermo intero. Null quando non c'è un'email aperta.
+  final VoidCallback? onFullScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -41,14 +37,7 @@ class MailToolbar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              if (fullScreen) ...[
-                _ToolButton(
-                  icon: Icons.arrow_back_rounded,
-                  label: l.exitFullScreen,
-                  onPressed: onToggleFullScreen,
-                ),
-                const SizedBox(width: 4),
-              ] else if (onToggleSidebar != null) ...[
+              if (onToggleSidebar != null) ...[
                 _ToolButton(
                   icon: Icons.menu_rounded,
                   label: l.collapseSidebar,
@@ -81,11 +70,9 @@ class MailToolbar extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               _ToolButton(
-                icon: fullScreen
-                    ? Icons.close_fullscreen_rounded
-                    : Icons.open_in_full_rounded,
-                label: fullScreen ? l.exitFullScreen : l.fullScreen,
-                onPressed: onToggleFullScreen,
+                icon: Icons.open_in_full_rounded,
+                label: l.fullScreen,
+                onPressed: onFullScreen,
               ),
               _ToolButton(
                 icon: Icons.refresh_rounded,
@@ -94,6 +81,59 @@ class MailToolbar extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A schermo intero la barra in alto sparisce: sopra l'email restano solo
+/// le sue azioni e i pulsanti per tornare all'elenco.
+class ReaderBar extends StatelessWidget {
+  const ReaderBar({
+    super.key,
+    required this.service,
+    required this.actions,
+    required this.message,
+    required this.onExit,
+  });
+
+  final MailService service;
+  final MailActions actions;
+  final MimeMessage message;
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return LayoutBuilder(
+      builder: (context, box) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          children: [
+            _ToolButton(
+              icon: Icons.arrow_back_rounded,
+              label: l.exitFullScreen,
+              onPressed: onExit,
+            ),
+            const _Separator(),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: MailActionButtons(
+                  service: service,
+                  actions: actions,
+                  selection: [message],
+                  labels: box.maxWidth >= 1000,
+                ),
+              ),
+            ),
+            _ToolButton(
+              icon: Icons.close_fullscreen_rounded,
+              label: l.exitFullScreen,
+              onPressed: onExit,
+            ),
+          ],
         ),
       ),
     );

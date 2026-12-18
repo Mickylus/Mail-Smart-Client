@@ -20,8 +20,9 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 - **Toolbar and right-click menu** with the same commands: reply, forward, archive, delete, move, mark as read or unread, star. Ctrl+click and Shift+click select several messages.
 - **Drag and drop** messages onto a sidebar folder to move them, or onto Trash to delete them. Moves and deletions can be undone; deleting forever asks first.
 - **Resizable layout**: drag the edges between columns (double-click to reset) and the corner of the compose window. Sizes are remembered. Narrow windows switch to an icon sidebar, then to a single column.
-- **Full-screen reading**: double-click an email, or use the button in the top bar, to hide the list and sidebar. Esc goes back.
-- **Backgrounds**: 11 built-in patterns and gradients, each with a light and a dark version, under Settings → Background. Panels are slightly transparent, so the background shows through.
+- **Full-screen reading**: double-click an email, or use the button in the top bar, to hide the list, the sidebar and the top bar; the email keeps its own actions above it. Esc goes back.
+- **Interface size**: from 80% to 150%, under Settings → Appearance.
+- **Background**: the built-in "Mist" gradient (light and dark) or a photo of your own, under Settings → Background. A slider sets how transparent the panels are.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
 - **Detected events** (local AI): appointments and deadlines found in your emails, each with the sentence it came from. Add them to Google Calendar, save an `.ics` file for other calendars, or ignore them. They are listed under "Detected events" in the sidebar, and a filter shows only the messages that have them. Calendar invitations are read even with AI turned off.
@@ -46,7 +47,7 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 - Sending closes the compose window right away and continues in the background. If it fails, the draft reopens with its text and attachments. The copy in Sent is saved afterwards on a separate connection.
 - Opening a message downloads its text and inline images, plus any part up to 512 KB. Larger attachments are fetched only when you open or save them, so a message with a 20 MB PDF opens right away.
 - The last 40 opened messages are kept in memory. Opening the same message twice at once triggers only one download.
-- The background is drawn once and kept as an image, not redrawn on every frame.
+- The background is a few gradients, cheap to draw; a photo is decoded at screen size, not at full resolution.
 - Each panel rebuilds only when its own data changes. While you drag a column edge, the open message keeps its width and is laid out again when you release.
 - Message HTML is prepared once per message, not on every redraw.
 - Image thumbnails are decoded at a reduced size. Images over 3 MB are not preloaded.
@@ -60,6 +61,8 @@ Turn it on in Settings → Local artificial intelligence. You need Windows, a pr
 - The model is [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) (Apache 2.0), run on the processor by llama.cpp through [`llamadart`](https://pub.dev/packages/llamadart). The download is pinned to one version and checked with SHA-256.
 - Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
 - You choose when it looks for events: as soon as an email reaches the Inbox of any account, or only when you open one. On arrival, it covers emails received after you turn it on, and waits for the charger when the computer is on battery, unless you turn on "Analyze on battery too". Analyzing never marks an email as read.
+- Events that are already over are not suggested: with a time, once it has passed (or its end, if known); without a time, from the next day.
+- Settings → Local AI shows how much RAM the app is using, model included while it works.
 - The model is unloaded from memory after two minutes without work.
 
 ## Getting started

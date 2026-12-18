@@ -106,9 +106,19 @@ void main() {
     prefs.resetList();
 
     final bg = BackgroundController.instance;
-    await bg.set(AppBackground.aurora);
+    bg.setOpacity(0.4);
+    await bg.saveOpacity();
+    bg.setOpacity(0.9);
     await bg.load();
-    expect(bg.value, AppBackground.aurora);
-    await bg.set(AppBackground.waves);
+    expect(bg.opacity, 0.4);
+    bg.setOpacity(defaultPanelOpacity);
+    await bg.saveOpacity();
+
+    // Una foto che non c'è più torna a Nebbia.
+    SharedPreferences.setMockInitialValues({
+      'background_photo': 'C:/manca.jpg',
+    });
+    await bg.load();
+    expect(bg.photo, isNull);
   });
 }

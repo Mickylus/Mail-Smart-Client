@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Scale dell'interfaccia proposte nelle Impostazioni.
+const uiScales = [0.8, 0.9, 1.0, 1.1, 1.25, 1.5];
+
 /// Colori dell'app per ruolo, in stile Primer: blu accento, verde per
 /// l'azione principale, inchiostro scuro. Variante [light] e [dark].
 @immutable
@@ -154,26 +157,33 @@ extension MailColorsContext on BuildContext {
       Theme.of(this).extension<MailColors>() ?? MailColors.light;
 }
 
-/// Tema scelto dall'utente (sistema / chiaro / scuro), salvato tra un avvio e l'altro.
+/// Aspetto scelto dall'utente: tema (sistema / chiaro / scuro) e scala
+/// dell'interfaccia, salvati tra un avvio e l'altro.
 class ThemeController extends ChangeNotifier {
   ThemeController._();
 
   static final instance = ThemeController._();
-  static const _prefsKey = 'theme_mode';
+  static const _modeKey = 'theme_mode';
+  static const _scaleKey = 'ui_scale';
 
   ThemeMode _mode = ThemeMode.system;
   ThemeMode get mode => _mode;
 
+  double _scale = 1;
+  double get scale => _scale;
+
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_prefsKey);
+      final saved = prefs.getString(_modeKey);
       _mode = ThemeMode.values.firstWhere(
         (m) => m.name == saved,
         orElse: () => ThemeMode.system,
       );
+      final scale = prefs.getDouble(_scaleKey);
+      if (uiScales.contains(scale)) _scale = scale!;
     } catch (_) {
-      // Preferenze non disponibili: resta il tema di sistema.
+      // Preferenze non disponibili: restano i valori predefiniti.
     }
   }
 
@@ -181,9 +191,19 @@ class ThemeController extends ChangeNotifier {
     if (mode == _mode) return;
     _mode = mode;
     notifyListeners();
+    await _save((prefs) => prefs.setString(_modeKey, mode.name));
+  }
+
+  Future<void> setScale(double scale) async {
+    if (scale == _scale) return;
+    _scale = scale;
+    notifyListeners();
+    await _save((prefs) => prefs.setDouble(_scaleKey, scale));
+  }
+
+  Future<void> _save(Future<bool> Function(SharedPreferences) write) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, mode.name);
+      await write(await SharedPreferences.getInstance());
     } catch (_) {}
   }
 }

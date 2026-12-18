@@ -1283,6 +1283,12 @@ abstract class AppLocalizations {
   /// **'Remove the model'**
   String get aiRemoveModel;
 
+  /// No description provided for @aiMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'RAM used by Mail Smart: {size}, including the model while it works'**
+  String aiMemory(String size);
+
   /// No description provided for @aiStatusOn.
   ///
   /// In en, this message translates to:
@@ -1535,71 +1541,35 @@ abstract class AppLocalizations {
   /// **'Background'**
   String get background;
 
-  /// No description provided for @bgPlain.
+  /// No description provided for @bgMist.
   ///
   /// In en, this message translates to:
-  /// **'Plain'**
-  String get bgPlain;
+  /// **'Mist'**
+  String get bgMist;
 
-  /// No description provided for @bgDots.
+  /// No description provided for @bgPhoto.
   ///
   /// In en, this message translates to:
-  /// **'Dots'**
-  String get bgDots;
+  /// **'Your photo'**
+  String get bgPhoto;
 
-  /// No description provided for @bgGrid.
+  /// No description provided for @bgChangePhoto.
   ///
   /// In en, this message translates to:
-  /// **'Grid'**
-  String get bgGrid;
+  /// **'Choose another photo'**
+  String get bgChangePhoto;
 
-  /// No description provided for @bgStripes.
+  /// No description provided for @panelTransparency.
   ///
   /// In en, this message translates to:
-  /// **'Stripes'**
-  String get bgStripes;
+  /// **'Panel transparency'**
+  String get panelTransparency;
 
-  /// No description provided for @bgWaves.
+  /// No description provided for @uiScale.
   ///
   /// In en, this message translates to:
-  /// **'Waves'**
-  String get bgWaves;
-
-  /// No description provided for @bgHexagons.
-  ///
-  /// In en, this message translates to:
-  /// **'Hexagons'**
-  String get bgHexagons;
-
-  /// No description provided for @bgTriangles.
-  ///
-  /// In en, this message translates to:
-  /// **'Triangles'**
-  String get bgTriangles;
-
-  /// No description provided for @bgContours.
-  ///
-  /// In en, this message translates to:
-  /// **'Contours'**
-  String get bgContours;
-
-  /// No description provided for @bgConfetti.
-  ///
-  /// In en, this message translates to:
-  /// **'Confetti'**
-  String get bgConfetti;
-
-  /// No description provided for @bgAurora.
-  ///
-  /// In en, this message translates to:
-  /// **'Aurora'**
-  String get bgAurora;
-
-  /// No description provided for @bgSunset.
-  ///
-  /// In en, this message translates to:
-  /// **'Sunset'**
-  String get bgSunset;
+  /// **'Interface size'**
+  String get uiScale;
 
   /// No description provided for @selectedCount.
   ///

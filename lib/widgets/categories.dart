@@ -6,57 +6,7 @@ import '../l10n/l10n.dart';
 import '../theme/palette.dart';
 import 'common.dart';
 
-/// Chiede un nome; restituisce null se l'utente annulla.
-Future<String?> _askName(
-  BuildContext context, {
-  required String title,
-  required String action,
-  String initial = '',
-}) {
-  final controller = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) {
-      void submit() {
-        final name = controller.text.trim();
-        if (name.isNotEmpty) Navigator.pop(ctx, name);
-      }
-
-      return AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 360,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: InputDecoration(labelText: ctx.l10n.categoryName),
-            onSubmitted: (_) => submit(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(ctx.l10n.cancel),
-          ),
-          FilledButton(onPressed: submit, child: Text(action)),
-        ],
-      );
-    },
-  ).whenComplete(controller.dispose);
-}
-
-Future<void> _run(
-  BuildContext context,
-  Future<void> Function() op,
-  String done,
-) async {
-  try {
-    await op();
-    if (context.mounted) showInfo(context, done);
-  } catch (e) {
-    if (context.mounted) showError(context, e);
-  }
-}
+const newCategoryChoice = '\u0000new';
 
 /// Crea una categoria e la restituisce (per "Sposta in → Nuova categoria").
 Future<Mailbox?> createCategory(
@@ -180,8 +130,6 @@ List<PopupMenuEntry<Object>> moveMenuItems(
   ];
 }
 
-const newCategoryChoice = '\u0000new';
-
 IconData mailboxIcon(Mailbox b) {
   if (b.isInbox) return Icons.inbox_rounded;
   if (b.isSent) return Icons.send_rounded;
@@ -194,4 +142,56 @@ IconData mailboxIcon(Mailbox b) {
   if (b.hasFlag(MailboxFlag.all)) return Icons.all_inbox_rounded;
   if (!isSystemMailbox(b)) return Icons.label_outline_rounded;
   return Icons.folder_outlined;
+}
+
+/// Chiede un nome; restituisce null se l'utente annulla.
+Future<String?> _askName(
+  BuildContext context, {
+  required String title,
+  required String action,
+  String initial = '',
+}) {
+  final controller = TextEditingController(text: initial);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) {
+      void submit() {
+        final name = controller.text.trim();
+        if (name.isNotEmpty) Navigator.pop(ctx, name);
+      }
+
+      return AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(labelText: ctx.l10n.categoryName),
+            onSubmitted: (_) => submit(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(ctx.l10n.cancel),
+          ),
+          FilledButton(onPressed: submit, child: Text(action)),
+        ],
+      );
+    },
+  ).whenComplete(controller.dispose);
+}
+
+Future<void> _run(
+  BuildContext context,
+  Future<void> Function() op,
+  String done,
+) async {
+  try {
+    await op();
+    if (context.mounted) showInfo(context, done);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
 }

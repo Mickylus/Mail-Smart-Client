@@ -106,14 +106,9 @@ class _SettingsView extends StatelessWidget {
                   const SizedBox(height: 24),
                   _Title(context.l10n.background),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final b in AppBackground.values)
-                        _BackgroundOption(b),
-                    ],
-                  ),
+                  const _BackgroundSettings(),
+                  const SizedBox(height: 16),
+                  const _ScaleSetting(),
                   const SizedBox(height: 24),
                   _Title(context.l10n.language),
                   const SizedBox(height: 12),
@@ -418,50 +413,160 @@ class _ThemeOption extends StatelessWidget {
   }
 }
 
-class _BackgroundOption extends StatelessWidget {
-  const _BackgroundOption(this.background);
-
-  final AppBackground background;
+/// Nebbia o una foto dell'utente, e trasparenza dei pannelli.
+class _BackgroundSettings extends StatelessWidget {
+  const _BackgroundSettings();
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final selected = BackgroundController.instance.value == background;
+    final l = context.l10n;
+    final bg = BackgroundController.instance;
+    final photo = bg.photo;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            _BackgroundOption(
+              label: l.bgMist,
+              selected: photo == null,
+              onTap: bg.removePhoto,
+              child: const BackgroundPreview(),
+            ),
+            _BackgroundOption(
+              label: l.bgPhoto,
+              selected: photo != null,
+              onTap: () => _pick(context),
+              child: photo == null
+                  ? ColoredBox(
+                      color: c.field,
+                      child: Icon(
+                        Icons.add_photo_alternate_outlined,
+                        color: c.textMuted,
+                      ),
+                    )
+                  : BackgroundPreview(photo: photo),
+            ),
+          ],
+        ),
+        if (photo != null)
+          TextButton.icon(
+            onPressed: () => _pick(context),
+            icon: const Icon(Icons.image_outlined, size: 18),
+            label: Text(l.bgChangePhoto),
+          ),
+        const SizedBox(height: 12),
+        Text(l.panelTransparency, style: TextStyle(color: c.text)),
+        Row(
+          children: [
+            Expanded(
+              child: Slider(
+                // Lo slider mostra la trasparenza, si salva l'opacità.
+                value: 1 - bg.opacity,
+                max: 1 - minPanelOpacity,
+                onChanged: (v) => bg.setOpacity(1 - v),
+                onChangeEnd: (_) => bg.saveOpacity(),
+              ),
+            ),
+            SizedBox(
+              width: 44,
+              child: Text(
+                '${((1 - bg.opacity) * 100).round()}%',
+                textAlign: TextAlign.end,
+                style: TextStyle(color: c.textMuted),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pick(BuildContext context) async {
+    try {
+      await BackgroundController.instance.pickPhoto();
+    } catch (e) {
+      if (context.mounted) showInfo(context, '$e');
+    }
+  }
+}
+
+class _BackgroundOption extends StatelessWidget {
+  const _BackgroundOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(10);
     return Semantics(
       button: true,
       selected: selected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => BackgroundController.instance.set(background),
+        borderRadius: radius,
+        onTap: onTap,
         child: SizedBox(
-          width: 92,
+          width: 120,
           child: Column(
             children: [
               Container(
-                height: 58,
+                height: 72,
                 foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: radius,
                   border: Border.all(
                     color: selected ? c.accent : c.border,
                     width: selected ? 2.5 : 1,
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: BackgroundPreview(background, scale: 0.55),
+                  borderRadius: radius,
+                  child: SizedBox.expand(child: child),
                 ),
               ),
               const SizedBox(height: 5),
-              Text(
-                background.label(context.l10n),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.text),
-              ),
+              Text(label, style: TextStyle(fontSize: 12, color: c.text)),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Ingrandisce o rimpicciolisce tutta l'interfaccia.
+class _ScaleSetting extends StatelessWidget {
+  const _ScaleSetting();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(context.l10n.uiScale, style: TextStyle(color: c.text)),
+        const SizedBox(height: 8),
+        SegmentedButton<double>(
+          showSelectedIcon: false,
+          segments: [
+            for (final s in uiScales)
+              ButtonSegment(value: s, label: Text('${(s * 100).round()}%')),
+          ],
+          selected: {ThemeController.instance.scale},
+          onSelectionChanged: (s) => ThemeController.instance.setScale(s.first),
+        ),
+      ],
     );
   }
 }

@@ -46,33 +46,28 @@ void main() {
     expect(prefs.getStringList('logo_missing_domains'), hasLength(20));
   });
 
-  testWidgets('lo sfondo diventa un\'immagine e segue le modifiche', (
-    tester,
-  ) async {
-    addTearDown(() => BackgroundController.instance.set(AppBackground.waves));
-    SharedPreferences.setMockInitialValues({});
+  testWidgets('lo slider della trasparenza cambia i pannelli', (tester) async {
+    final bg = BackgroundController.instance;
+    addTearDown(() => bg.setOpacity(defaultPanelOpacity));
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(Brightness.light),
-        home: const AppBackdrop(child: SizedBox()),
+        home: const AppBackdrop(child: Panel(child: SizedBox())),
       ),
     );
-    Future<void> render() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pump();
-    }
-
-    await render();
-    expect(find.byType(RawImage), findsOneWidget);
-
-    // Cambiando sfondo non deve restare visibile quello vecchio.
-    await BackgroundController.instance.set(AppBackground.contours);
+    double alpha() => tester
+        .widget<Material>(
+          find.descendant(
+            of: find.byType(Panel),
+            matching: find.byType(Material),
+          ),
+        )
+        .color!
+        .a;
+    expect(alpha(), closeTo(defaultPanelOpacity, 0.01));
+    bg.setOpacity(0.3);
     await tester.pump();
-    expect(find.byType(RawImage), findsNothing);
-    await render();
-    expect(find.byType(RawImage), findsOneWidget);
+    expect(alpha(), closeTo(0.3, 0.01));
     expect(tester.takeException(), isNull);
   });
 

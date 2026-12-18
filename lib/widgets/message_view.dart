@@ -17,42 +17,11 @@ import '../utils/format.dart';
 import 'common.dart';
 import 'events.dart';
 
-/// Sostituisce le immagini incorporate (`src="cid:..."`) con data URI,
-/// così il visualizzatore HTML le mostra senza scaricare nulla.
-String inlineCidImages(String html, MimeMessage message) {
-  return html.replaceAllMapped(
-    RegExp(r'''(src\s*=\s*["']?)cid:([^"'\s>]+)''', caseSensitive: false),
-    (m) {
-      final cid = Uri.decodeComponent(m.group(2)!);
-      final part = message.getPartWithContentId(cid);
-      final bytes = part?.decodeContentBinary();
-      if (part == null || bytes == null || bytes.isEmpty) return m.group(0)!;
-      final type = part.getHeaderContentType()?.mediaType.text ?? 'image/png';
-      return '${m.group(1)}data:$type;base64,${base64Encode(bytes)}';
-    },
-  );
-}
+/// HTML già pronto (immagini cid incorporate) per messaggio: decodifica e
+/// conversione base64 si fanno una volta sola, non a ogni rebuild.
+final Expando<String> _preparedHtml = Expando('preparedHtml');
 
-/// Allegati veri + file "in linea" che non sono testo (es. foto incollate).
-List<ContentInfo> attachmentsOf(MimeMessage message) {
-  final seen = <String>{};
-  final result = <ContentInfo>[];
-  for (final info in [
-    ...message.findContentInfo(),
-    ...message.findContentInfo(disposition: ContentDisposition.inline),
-  ]) {
-    if (info.isText) continue;
-    if (seen.add(info.fetchId)) result.add(info);
-  }
-  return result;
-}
-
-String addressesLabel(List<MailAddress>? list) => (list ?? [])
-    .map((a) {
-      final n = a.personalName?.trim();
-      return (n == null || n.isEmpty) ? a.email : '$n <${a.email}>';
-    })
-    .join(', ');
+const _thumbPreloadLimit = 3 * 1024 * 1024;
 
 /// Pannello di lettura di un messaggio.
 class MessageView extends StatefulWidget {
@@ -243,16 +212,6 @@ class _Content extends StatelessWidget {
   }
 }
 
-/// HTML già pronto (immagini cid incorporate) per messaggio: decodifica e
-/// conversione base64 si fanno una volta sola, non a ogni rebuild.
-final Expando<String> _preparedHtml = Expando('preparedHtml');
-
-String _htmlFor(MimeMessage message) => _preparedHtml[message] ??= () {
-  final html = message.decodeTextHtmlPart();
-  if (html == null || html.trim().isEmpty) return '';
-  return inlineCidImages(html, message);
-}();
-
 class _Body extends StatelessWidget {
   const _Body({required this.message});
   final MimeMessage message;
@@ -336,8 +295,6 @@ class _AttachmentChip extends StatefulWidget {
   @override
   State<_AttachmentChip> createState() => _AttachmentChipState();
 }
-
-const _thumbPreloadLimit = 3 * 1024 * 1024;
 
 class _AttachmentChipState extends State<_AttachmentChip> {
   bool _busy = false;
@@ -591,3 +548,46 @@ class _AttachmentChipState extends State<_AttachmentChip> {
     );
   }
 }
+
+/// Sostituisce le immagini incorporate (`src="cid:..."`) con data URI,
+/// così il visualizzatore HTML le mostra senza scaricare nulla.
+String inlineCidImages(String html, MimeMessage message) {
+  return html.replaceAllMapped(
+    RegExp(r'''(src\s*=\s*["']?)cid:([^"'\s>]+)''', caseSensitive: false),
+    (m) {
+      final cid = Uri.decodeComponent(m.group(2)!);
+      final part = message.getPartWithContentId(cid);
+      final bytes = part?.decodeContentBinary();
+      if (part == null || bytes == null || bytes.isEmpty) return m.group(0)!;
+      final type = part.getHeaderContentType()?.mediaType.text ?? 'image/png';
+      return '${m.group(1)}data:$type;base64,${base64Encode(bytes)}';
+    },
+  );
+}
+
+/// Allegati veri + file "in linea" che non sono testo (es. foto incollate).
+List<ContentInfo> attachmentsOf(MimeMessage message) {
+  final seen = <String>{};
+  final result = <ContentInfo>[];
+  for (final info in [
+    ...message.findContentInfo(),
+    ...message.findContentInfo(disposition: ContentDisposition.inline),
+  ]) {
+    if (info.isText) continue;
+    if (seen.add(info.fetchId)) result.add(info);
+  }
+  return result;
+}
+
+String addressesLabel(List<MailAddress>? list) => (list ?? [])
+    .map((a) {
+      final n = a.personalName?.trim();
+      return (n == null || n.isEmpty) ? a.email : '$n <${a.email}>';
+    })
+    .join(', ');
+
+String _htmlFor(MimeMessage message) => _preparedHtml[message] ??= () {
+  final html = message.decodeTextHtmlPart();
+  if (html == null || html.trim().isEmpty) return '';
+  return inlineCidImages(html, message);
+}();

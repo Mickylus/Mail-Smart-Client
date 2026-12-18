@@ -1,13 +1,6 @@
 import 'package:enough_mail/enough_mail.dart' show MimeMessage;
 import 'package:flutter/foundation.dart';
 
-/// Chiave di un'email. Il Message-ID resta lo stesso anche se il messaggio
-/// cambia cartella; se manca si usano cartella e UID.
-String messageKey(MimeMessage m, String mailboxPath) {
-  final id = (m.envelope?.messageId ?? m.getHeaderValue('message-id'))?.trim();
-  return id == null || id.isEmpty ? '$mailboxPath\u0000${m.uid}' : id;
-}
-
 /// Un appuntamento o una scadenza trovati in un'email.
 @immutable
 class DetectedEvent {
@@ -43,6 +36,8 @@ class DetectedEvent {
   final String location;
   final bool isDeadline;
   final bool ignored;
+
+  bool isOver(DateTime now) => isPast(now, start, end: end, hasTime: hasTime);
 
   String get id => '$messageKey\u0000${start.toIso8601String()}\u0000$title';
 
@@ -88,3 +83,21 @@ class DetectedEvent {
     ignored: j['ignored'] as bool? ?? false,
   );
 }
+
+/// Chiave di un'email. Il Message-ID resta lo stesso anche se il messaggio
+/// cambia cartella; se manca si usano cartella e UID.
+String messageKey(MimeMessage m, String mailboxPath) {
+  final id = (m.envelope?.messageId ?? m.getHeaderValue('message-id'))?.trim();
+  return id == null || id.isEmpty ? '$mailboxPath\u0000${m.uid}' : id;
+}
+
+/// Già passato: con l'ora conta la fine (o l'inizio) dell'evento, senza
+/// ora conta il giorno, che vale fino a mezzanotte.
+bool isPast(
+  DateTime now,
+  DateTime start, {
+  DateTime? end,
+  required bool hasTime,
+}) => hasTime
+    ? (end ?? start).isBefore(now)
+    : start.isBefore(DateTime(now.year, now.month, now.day));

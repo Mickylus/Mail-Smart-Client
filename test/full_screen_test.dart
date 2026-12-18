@@ -7,6 +7,7 @@ import 'package:mail_smart_client/data/account_store.dart';
 import 'package:mail_smart_client/data/sender_logos.dart';
 import 'package:mail_smart_client/main.dart';
 import 'package:mail_smart_client/widgets/compose.dart';
+import 'package:mail_smart_client/widgets/mail_toolbar.dart';
 import 'package:mail_smart_client/widgets/message_list.dart';
 import 'package:mail_smart_client/widgets/message_view.dart';
 import 'package:mail_smart_client/widgets/sidebar.dart';
@@ -70,9 +71,12 @@ void main() {
       await settle();
       expectFull(true);
       expect(tester.state(find.byType(MessageView)), same(state));
+      // A schermo intero la barra in alto sparisce: restano le azioni.
+      expect(find.byType(MailSearchField), findsNothing);
+      expect(find.byType(ReaderBar), findsOneWidget);
 
       // Esc non scavalca la finestra di scrittura aperta sopra.
-      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.tap(find.byIcon(Icons.reply_rounded).first);
       await settle();
       expect(find.byType(ComposeView), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

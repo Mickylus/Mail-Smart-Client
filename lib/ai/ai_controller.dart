@@ -11,6 +11,17 @@ import 'date_classifier.dart';
 import 'llama_classifier.dart';
 import 'windows.dart';
 
+final _qwen = AiModel(
+  name: 'Qwen3.5 2B',
+  fileName: 'Qwen3.5-2B-Q4_K_M.gguf',
+  url: Uri.parse(
+    'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/'
+    'f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf',
+  ),
+  sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
+  bytes: 1280835840,
+);
+
 /// Un modello da scaricare: versione fissa e impronta nota.
 @immutable
 class AiModel {
@@ -28,17 +39,6 @@ class AiModel {
   final String sha256;
   final int bytes;
 }
-
-final _qwen = AiModel(
-  name: 'Qwen3.5 2B',
-  fileName: 'Qwen3.5-2B-Q4_K_M.gguf',
-  url: Uri.parse(
-    'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/'
-    'f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf',
-  ),
-  sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
-  bytes: 1280835840,
-);
 
 enum AiStatus { absent, downloading, verifying, ready, error }
 

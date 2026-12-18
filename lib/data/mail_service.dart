@@ -142,15 +142,14 @@ class MailService extends ChangeNotifier {
     ListFilter.events => loaded.where((m) => eventsOf(m).isNotEmpty).toList(),
   };
 
-  /// Eventi da oggi in poi trovati in un messaggio della cartella aperta.
+  /// Eventi non ancora passati trovati in un messaggio della cartella aperta.
   List<DetectedEvent> eventsOf(MimeMessage m) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     return [
       for (final e in events.eventsFor(
         messageKey(m, currentMailbox?.path ?? ''),
       ))
-        if (!e.start.isBefore(today)) e,
+        if (!e.isOver(now)) e,
     ];
   }
 

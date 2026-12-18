@@ -41,9 +41,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     extensions: [c],
   );
 
-  final text = GoogleFonts.monaSansTextTheme(
-    base.textTheme,
-  ).apply(bodyColor: c.text, displayColor: c.text);
+  final text = GoogleFonts.monaSansTextTheme(base.textTheme)
+      .apply(bodyColor: c.text, displayColor: c.text);
 
   // Angoli di 8 px, coordinati ai pannelli da 12.
   final radius = BorderRadius.circular(8);

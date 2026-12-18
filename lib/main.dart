@@ -17,6 +17,11 @@ import 'theme/app_theme.dart';
 import 'theme/backgrounds.dart';
 import 'theme/palette.dart';
 
+/// I temi si costruiscono una volta sola (GoogleFonts e ColorScheme
+/// sono costosi da ricreare a ogni rebuild).
+final _lightTheme = buildAppTheme(Brightness.light);
+final _darkTheme = buildAppTheme(Brightness.dark);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final accounts = AccountStore();
@@ -50,11 +55,6 @@ Future<void> main() async {
   Updater.instance.onFound = (u) => Notifier.instance.updateFound(u.version);
   await Updater.instance.start(await desktop.version());
 }
-
-/// I temi si costruiscono una volta sola (GoogleFonts e ColorScheme
-/// sono costosi da ricreare a ogni rebuild).
-final _lightTheme = buildAppTheme(Brightness.light);
-final _darkTheme = buildAppTheme(Brightness.dark);
 
 class MailSmartApp extends StatelessWidget {
   const MailSmartApp({
@@ -94,7 +94,44 @@ class MailSmartApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         navigatorObservers: [?opener],
+        builder: (context, child) =>
+            _Scaled(scale: ThemeController.instance.scale, child: child!),
         home: HomeScreen(accounts: accounts, monitor: monitor, opener: opener),
+      ),
+    );
+  }
+}
+
+/// Ingrandisce o rimpicciolisce tutta l'interfaccia: i widget vedono una
+/// finestra più piccola (o più grande) e il risultato viene scalato. Il
+/// rapporto dei pixel cresce con la scala, così testo e immagini restano
+/// nitidi. Sempre presente, anche al 100%: cambiando scala l'albero resta
+/// lo stesso e non si perde lo stato delle pagine aperte.
+class _Scaled extends StatelessWidget {
+  const _Scaled({required this.scale, required this.child});
+
+  final double scale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final size = mq.size / scale;
+    return FittedBox(
+      fit: BoxFit.fill,
+      alignment: Alignment.topLeft,
+      child: SizedBox.fromSize(
+        size: size,
+        child: MediaQuery(
+          data: mq.copyWith(
+            size: size,
+            devicePixelRatio: mq.devicePixelRatio * scale,
+            padding: mq.padding / scale,
+            viewPadding: mq.viewPadding / scale,
+            viewInsets: mq.viewInsets / scale,
+          ),
+          child: child,
+        ),
       ),
     );
   }

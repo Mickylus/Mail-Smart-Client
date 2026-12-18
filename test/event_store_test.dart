@@ -27,6 +27,17 @@ void main() {
     expect(s.upcoming(now).map((e) => e.title), ['Primo', 'Evento']);
   });
 
+  test('gli eventi di oggi già finiti non si propongono', () {
+    final at = DateTime(2027, 3, 10, 15);
+    DateTime h(int hour) => DateTime(2027, 3, 10, hour);
+    expect(isPast(at, h(9), hasTime: true), isTrue);
+    expect(isPast(at, h(14), end: h(16), hasTime: true), isFalse);
+    expect(isPast(at, h(18), hasTime: true), isFalse);
+    // Senza ora vale tutto il giorno.
+    expect(isPast(at, DateTime(2027, 3, 10), hasTime: false), isFalse);
+    expect(isPast(at, DateTime(2027, 3, 9), hasTime: false), isTrue);
+  });
+
   test(
     'un ignorato resta ignorato, anche dopo riavvio e nuova analisi',
     () async {

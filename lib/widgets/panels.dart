@@ -1,54 +1,54 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 
 /// Spazio tra i pannelli, dove si vede lo sfondo.
 const panelGap = 10.0;
 
-/// Opacità dei pannelli: lo sfondo si intravede, il testo resta leggibile.
-/// La barra laterale è scura anche nel tema chiaro, quindi serve più piena.
-const panelOpacity = 0.66;
-const sidebarOpacity = 0.84;
+const _panelRadius = BorderRadius.all(Radius.circular(12));
+const _panelShadow = BoxDecoration(
+  borderRadius: _panelRadius,
+  boxShadow: [
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 12,
+      offset: Offset(0, 2),
+      // Solo fuori dal bordo: dentro scurirebbe il pannello trasparente.
+      blurStyle: BlurStyle.outer,
+    ),
+  ],
+);
 
-/// Pannello arrotondato, leggermente trasparente, appoggiato sullo sfondo.
+/// Pannello arrotondato, trasparente quanto scelto nelle Impostazioni,
+/// appoggiato sullo sfondo. [sidebar]: colore e opacità della barra laterale.
 class Panel extends StatelessWidget {
-  const Panel({
-    super.key,
-    required this.child,
-    this.color,
-    this.opacity = panelOpacity,
-  });
+  const Panel({super.key, required this.child, this.sidebar = false});
 
   final Widget child;
-  final Color? color;
-  final double opacity;
+  final bool sidebar;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final radius = BorderRadius.circular(12);
+    final bg = BackgroundController.instance;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 2),
-            // Solo fuori dal bordo: dentro scurirebbe il pannello trasparente.
-            blurStyle: BlurStyle.outer,
-          ),
-        ],
-      ),
-      child: Material(
-        color: (color ?? c.surface).withValues(alpha: opacity),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: c.divider),
-        ),
+      decoration: _panelShadow,
+      child: ListenableBuilder(
+        listenable: bg,
         child: child,
+        builder: (context, child) => Material(
+          color: (sidebar ? c.sidebar : c.surface).withValues(
+            alpha: sidebar ? bg.sidebarOpacity : bg.opacity,
+          ),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: _panelRadius,
+            side: BorderSide(color: c.divider),
+          ),
+          child: child,
+        ),
       ),
     );
   }

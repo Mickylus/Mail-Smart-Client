@@ -1,138 +1,125 @@
-import 'dart:async';
-import 'dart:math';
-import 'dart:ui' as ui;
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../l10n/l10n.dart';
+// ---------------------------------------------------------------------------
+// Impostazioni
+// ---------------------------------------------------------------------------
 
-/// Sfondi predefiniti, disegnati via codice: nitidi a ogni dimensione e
-/// senza immagini da scaricare. Ognuno ha colori per tema chiaro e scuro.
-enum AppBackground {
-  plain(
-    [Color(0xFFEEF1F4)],
-    [Color(0xFF0B0F14)],
-    Colors.transparent,
-    Colors.transparent,
-  ),
-  dots(
-    [Color(0xFFEAF0F7)],
-    [Color(0xFF0C121B)],
-    Color(0xFFB4C6DC),
-    Color(0xFF26374D),
-  ),
-  grid(
-    [Color(0xFFF1EFE8)],
-    [Color(0xFF13120E)],
-    Color(0xFFDAD5C5),
-    Color(0xFF2B2920),
-  ),
-  stripes(
-    [Color(0xFFE6F1EE)],
-    [Color(0xFF0B1513)],
-    Color(0xFFD3E6E0),
-    Color(0xFF12211D),
-  ),
-  waves(
-    [Color(0xFFE0EDF6)],
-    [Color(0xFF08131C)],
-    Color(0xFFA9CBE2),
-    Color(0xFF1C3C53),
-  ),
-  hexagons(
-    [Color(0xFFFAF0DA)],
-    [Color(0xFF17120A)],
-    Color(0xFFEACF93),
-    Color(0xFF3D2F14),
-  ),
-  triangles(
-    [Color(0xFFEBE9F6)],
-    [Color(0xFF100F1B)],
-    Color(0xFFC9C3E8),
-    Color(0xFF2A2647),
-  ),
-  contours(
-    [Color(0xFFE7EFE2)],
-    [Color(0xFF0D140B)],
-    Color(0xFFB5CCA6),
-    Color(0xFF263B1E),
-  ),
-  confetti(
-    [Color(0xFFF7EEEE)],
-    [Color(0xFF161011)],
-    Color(0xFFE58A7B),
-    Color(0xFF7D4238),
-  ),
-  aurora(
-    [Color(0xFFCDEBE3), Color(0xFFD5E3F8), Color(0xFFE6DAF5)],
-    [Color(0xFF07201C), Color(0xFF0B1830), Color(0xFF1D1130)],
-    Colors.transparent,
-    Colors.transparent,
-  ),
-  sunset(
-    [Color(0xFFFCE3C8), Color(0xFFF8CFCB), Color(0xFFDCCBE8)],
-    [Color(0xFF2A160B), Color(0xFF2A1018), Color(0xFF170F28)],
-    Colors.transparent,
-    Colors.transparent,
-  );
+/// Opacità predefinita dei pannelli e limiti dello slider.
+const defaultPanelOpacity = 0.66;
+const minPanelOpacity = 0.2;
 
-  const AppBackground(this._light, this._dark, this._lightInk, this._darkInk);
+const _photoKey = 'background_photo';
+const _opacityKey = 'panel_opacity';
 
-  final List<Color> _light, _dark;
-  final Color _lightInk, _darkInk;
+/// Formati accettati per la foto di sfondo.
+const _photoTypes = XTypeGroup(
+  label: 'images',
+  extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'],
+);
 
-  List<Color> colors(Brightness b) => b == Brightness.dark ? _dark : _light;
-  Color ink(Brightness b) => b == Brightness.dark ? _darkInk : _lightInk;
+/// Colori di "Nebbia": base e tre macchie sfumate (centro, raggio, colore).
+const _mistBase = (light: Color(0xFFEEF2F8), dark: Color(0xFF0B0F16));
+const _mistBlobs = [
+  (Alignment(-0.6, -0.6), 1.2, Color(0xFF9FD4F0), Color(0xFF123B5C)),
+  (Alignment(0.7, -0.3), 1.1, Color(0xFFC7B8F2), Color(0xFF2E2160)),
+  (Alignment(0, 1), 1.2, Color(0xFFA9E6D2), Color(0xFF0E3D33)),
+];
 
-  String label(AppLocalizations t) => switch (this) {
-    plain => t.bgPlain,
-    dots => t.bgDots,
-    grid => t.bgGrid,
-    stripes => t.bgStripes,
-    waves => t.bgWaves,
-    hexagons => t.bgHexagons,
-    triangles => t.bgTriangles,
-    contours => t.bgContours,
-    confetti => t.bgConfetti,
-    aurora => t.bgAurora,
-    sunset => t.bgSunset,
-  };
-}
+// ---------------------------------------------------------------------------
+// Stato
+// ---------------------------------------------------------------------------
 
-/// Sfondo scelto dall'utente, salvato tra un avvio e l'altro.
+/// Sfondo (Nebbia o una foto dell'utente) e trasparenza dei pannelli,
+/// ricordati tra un avvio e l'altro.
 class BackgroundController extends ChangeNotifier {
   BackgroundController._();
 
   static final instance = BackgroundController._();
-  static const _prefsKey = 'background';
 
-  AppBackground _value = AppBackground.waves;
-  AppBackground get value => _value;
+  /// Copia della foto scelta, nella cartella dell'app. Null = Nebbia.
+  String? _photo;
+  String? get photo => _photo;
+
+  double _opacity = defaultPanelOpacity;
+
+  /// Opacità dei pannelli: più è bassa, più si vede lo sfondo.
+  double get opacity => _opacity;
+
+  /// La barra laterale è scura anche nel tema chiaro: resta più piena.
+  double get sidebarOpacity => 1 - (1 - _opacity) * 0.47;
 
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_prefsKey);
-      _value = AppBackground.values.firstWhere(
-        (b) => b.name == saved,
-        orElse: () => AppBackground.waves,
+      final photo = prefs.getString(_photoKey);
+      _photo = photo != null && File(photo).existsSync() ? photo : null;
+      _opacity = (prefs.getDouble(_opacityKey) ?? defaultPanelOpacity).clamp(
+        minPanelOpacity,
+        1,
       );
     } catch (_) {
-      // Preferenze non disponibili: resta lo sfondo predefinito.
+      // Preferenze non disponibili: restano i valori predefiniti.
     }
   }
 
-  Future<void> set(AppBackground value) async {
-    if (value == _value) return;
-    _value = value;
+  /// Mentre si trascina lo slider; [saveOpacity] alla fine.
+  void setOpacity(double value) {
+    _opacity = value.clamp(minPanelOpacity, 1);
     notifyListeners();
+  }
+
+  Future<void> saveOpacity() =>
+      _save((prefs) => prefs.setDouble(_opacityKey, _opacity));
+
+  /// Chiede una foto e la copia nella cartella dell'app, così resta anche
+  /// se l'originale viene spostato. Ogni copia ha un nome nuovo: la cache
+  /// delle immagini riconosce i file dal percorso.
+  Future<void> pickPhoto() async {
+    final file = await openFile(acceptedTypeGroups: const [_photoTypes]);
+    if (file == null) return;
+    final dir = await getApplicationSupportDirectory();
+    final ext = file.name.split('.').last.toLowerCase();
+    final copy = File(
+      '${dir.path}/background_${DateTime.now().millisecondsSinceEpoch}.$ext',
+    );
+    await copy.writeAsBytes(await file.readAsBytes());
+    await _setPhoto(copy.path);
+  }
+
+  Future<void> removePhoto() => _setPhoto(null);
+
+  Future<void> _setPhoto(String? path) async {
+    final old = _photo;
+    if (path == old) return;
+    _photo = path;
+    notifyListeners();
+    if (old != null) {
+      try {
+        await File(old).delete();
+      } catch (_) {}
+    }
+    await _save(
+      (prefs) => path == null
+          ? prefs.remove(_photoKey)
+          : prefs.setString(_photoKey, path),
+    );
+  }
+
+  Future<void> _save(Future<bool> Function(SharedPreferences) write) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, value.name);
+      await write(await SharedPreferences.getInstance());
     } catch (_) {}
   }
 }
+
+// ---------------------------------------------------------------------------
+// Widget
+// ---------------------------------------------------------------------------
 
 /// Disegna lo sfondo scelto dietro a [child].
 class AppBackdrop extends StatelessWidget {
@@ -147,324 +134,73 @@ class AppBackdrop extends StatelessWidget {
       ListenableBuilder(
         listenable: BackgroundController.instance,
         builder: (context, _) =>
-            _CachedBackground(BackgroundController.instance.value),
+            BackgroundPreview(photo: BackgroundController.instance.photo),
       ),
       child,
     ],
   );
 }
 
-/// Lo sfondo a tutta finestra, trasformato in immagine appena pronto.
-/// Ridisegnare migliaia di forme a ogni fotogramma rallenterebbe tutta l'app.
-class _CachedBackground extends StatefulWidget {
-  const _CachedBackground(this.background);
+/// Lo sfondo: a tutta finestra e come anteprima nelle Impostazioni.
+class BackgroundPreview extends StatelessWidget {
+  const BackgroundPreview({super.key, this.photo});
 
-  final AppBackground background;
-
-  @override
-  State<_CachedBackground> createState() => _CachedBackgroundState();
-}
-
-typedef _BackgroundKey = (AppBackground, Brightness, Size, double);
-
-class _CachedBackgroundState extends State<_CachedBackground> {
-  ui.Image? _image;
-  _BackgroundKey? _imageKey;
-  _BackgroundKey? _wanted;
-  bool _rendering = false;
-
-  /// Un'immagine alla volta: mentre si ridimensiona la finestra si disegnano
-  /// le forme, e alla fine si prepara solo l'ultima misura.
-  Future<void> _render() async {
-    if (_rendering) return;
-    _rendering = true;
-    try {
-      while (mounted && _wanted != null && _wanted != _imageKey) {
-        final key = _wanted!;
-        final (background, brightness, size, ratio) = key;
-        final recorder = ui.PictureRecorder();
-        _BackgroundPainter(
-          background,
-          brightness,
-          1,
-        ).paint(Canvas(recorder)..scale(ratio), size);
-        final picture = recorder.endRecording();
-        final ui.Image image;
-        try {
-          image = await picture.toImage(
-            (size.width * ratio).ceil(),
-            (size.height * ratio).ceil(),
-          );
-        } finally {
-          picture.dispose();
-        }
-        if (!mounted || key != _wanted) {
-          image.dispose();
-          continue;
-        }
-        final old = _image;
-        setState(() {
-          _image = image;
-          _imageKey = key;
-        });
-        old?.dispose();
-      }
-    } catch (e) {
-      // Resta il disegno diretto, solo più lento.
-      debugPrint('Sfondo non memorizzato: $e');
-    } finally {
-      _rendering = false;
-    }
-  }
-
-  @override
-  void dispose() {
-    _image?.dispose();
-    super.dispose();
-  }
+  /// Null = Nebbia.
+  final String? photo;
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final key = (widget.background, brightness, box.biggest, ratio);
-        _wanted = key;
-        if (key == _imageKey) {
-          return RepaintBoundary(
-            child: RawImage(
-              image: _image,
-              scale: ratio,
-              fit: BoxFit.none,
-              alignment: Alignment.topLeft,
-              filterQuality: FilterQuality.none,
-            ),
-          );
-        }
-        if (!box.biggest.isEmpty) unawaited(_render());
-        return BackgroundPreview(widget.background);
-      },
+    final mist = RepaintBoundary(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _MistPainter(Theme.of(context).brightness),
+      ),
+    );
+    final photo = this.photo;
+    if (photo == null) return mist;
+    // Decodificata alla larghezza dello schermo: una foto da 50 megapixel
+    // non resta in memoria a piena risoluzione.
+    final display = View.of(context).display.size;
+    return RepaintBoundary(
+      child: Image.file(
+        File(photo),
+        fit: BoxFit.cover,
+        cacheWidth: display.longestSide.round(),
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => mist,
+      ),
     );
   }
 }
 
-/// Un singolo sfondo: anche anteprima nelle Impostazioni, con [scale] ridotta.
-class BackgroundPreview extends StatelessWidget {
-  const BackgroundPreview(this.background, {super.key, this.scale = 1});
+/// "Nebbia": tre macchie di colore sfumate su una base uniforme.
+class _MistPainter extends CustomPainter {
+  const _MistPainter(this.brightness);
 
-  final AppBackground background;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _BackgroundPainter(
-        background,
-        Theme.of(context).brightness,
-        scale,
-      ),
-    ),
-  );
-}
-
-class _BackgroundPainter extends CustomPainter {
-  const _BackgroundPainter(this.background, this.brightness, this.scale);
-
-  final AppBackground background;
   final Brightness brightness;
-  final double scale;
 
   @override
-  bool shouldRepaint(_BackgroundPainter old) =>
-      old.background != background ||
-      old.brightness != brightness ||
-      old.scale != scale;
+  void paint(Canvas canvas, Size size) {
+    final dark = brightness == Brightness.dark;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()..color = dark ? _mistBase.dark : _mistBase.light,
+    );
+    for (final (center, radius, light, darkColor) in _mistBlobs) {
+      final color = dark ? darkColor : light;
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            center: center,
+            radius: radius,
+            colors: [color, color.withValues(alpha: 0)],
+          ).createShader(rect),
+      );
+    }
+  }
 
   @override
-  void paint(Canvas canvas, Size real) {
-    final rect = Offset.zero & real;
-    final colors = background.colors(brightness);
-    final base = Paint();
-    if (colors.length == 1) {
-      base.color = colors.single;
-    } else {
-      base.shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: colors,
-      ).createShader(rect);
-    }
-    canvas
-      ..drawRect(rect, base)
-      ..save()
-      ..clipRect(rect)
-      ..scale(scale);
-    _pattern(canvas, real / scale);
-    canvas.restore();
-  }
-
-  void _pattern(Canvas canvas, Size size) {
-    final ink = background.ink(brightness);
-    final fill = Paint()..color = ink;
-    final line = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    switch (background) {
-      case AppBackground.plain || AppBackground.aurora || AppBackground.sunset:
-        break;
-
-      case AppBackground.dots:
-        for (var y = 12.0; y < size.height; y += 24) {
-          for (var x = 12.0; x < size.width; x += 24) {
-            canvas.drawCircle(Offset(x, y), 1.8, fill);
-          }
-        }
-
-      case AppBackground.grid:
-        for (var x = 0.0; x < size.width; x += 28) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-        }
-        for (var y = 0.0; y < size.height; y += 28) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
-        }
-
-      case AppBackground.stripes:
-        final wide = Paint()
-          ..color = ink
-          ..strokeWidth = 18;
-        for (var x = -size.height; x < size.width + 40; x += 51) {
-          canvas.drawLine(
-            Offset(x - 20, size.height + 20),
-            Offset(x + size.height + 20, -20),
-            wide,
-          );
-        }
-
-      case AppBackground.waves:
-        for (var y = 0.0; y < size.height + 20; y += 22) {
-          final path = Path()..moveTo(-40, y);
-          for (var x = -40.0; x < size.width + 40; x += 40) {
-            path
-              ..quadraticBezierTo(x + 10, y - 10, x + 20, y)
-              ..quadraticBezierTo(x + 30, y + 10, x + 40, y);
-          }
-          canvas.drawPath(path, line);
-        }
-
-      case AppBackground.hexagons:
-        const r = 26.0;
-        final w = r * sqrt(3);
-        var odd = false;
-        for (var y = 0.0; y < size.height + r * 2; y += r * 1.5) {
-          for (var x = odd ? w / 2 : 0.0; x < size.width + w; x += w) {
-            // Bastano tre lati: gli altri li disegnano i vicini.
-            canvas.drawPath(
-              Path()
-                ..moveTo(x - w / 2, y + r / 2)
-                ..lineTo(x - w / 2, y - r / 2)
-                ..lineTo(x, y - r)
-                ..lineTo(x + w / 2, y - r / 2),
-              line,
-            );
-          }
-          odd = !odd;
-        }
-
-      case AppBackground.triangles:
-        const side = 56.0;
-        final h = side * sqrt(3) / 2;
-        final random = Random(7);
-        var odd = false;
-        for (var y = 0.0; y < size.height + h; y += h) {
-          final start = odd ? -side * 1.5 : -side;
-          for (var x = start; x < size.width + side; x += side) {
-            for (final up in const [true, false]) {
-              final path = Path();
-              if (up) {
-                path
-                  ..moveTo(x, y + h)
-                  ..lineTo(x + side / 2, y)
-                  ..lineTo(x + side, y + h);
-              } else {
-                path
-                  ..moveTo(x + side / 2, y)
-                  ..lineTo(x + side * 1.5, y)
-                  ..lineTo(x + side, y + h);
-              }
-              canvas.drawPath(
-                path..close(),
-                Paint()
-                  ..color = ink.withValues(alpha: random.nextDouble() * 0.6),
-              );
-            }
-          }
-          odd = !odd;
-        }
-
-      case AppBackground.contours:
-        final ground = Paint()..color = background.colors(brightness).first;
-        // Colline concentriche deformate, come su una carta topografica.
-        for (final (cx, cy, phase) in const [
-          (0.12, 0.18, 0.0),
-          (0.85, 0.3, 2.1),
-          (0.4, 0.95, 4.0),
-        ]) {
-          final center = Offset(size.width * cx, size.height * cy);
-          for (var ring = 16; ring >= 1; ring--) {
-            final path = Path();
-            for (var i = 0; i <= 72; i++) {
-              final a = i / 72 * 2 * pi;
-              final d =
-                  ring *
-                  26.0 *
-                  (1 +
-                      0.13 * sin(3 * a + phase) +
-                      0.07 * sin(5 * a - phase + ring * 0.12));
-              final p = center + Offset(cos(a) * d * 1.25, sin(a) * d);
-              i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-            }
-            // Il riempimento copre le colline dietro: le linee non si incrociano.
-            canvas
-              ..drawPath(path, ground)
-              ..drawPath(path, line);
-          }
-        }
-
-      case AppBackground.confetti:
-        final random = Random(3);
-        final hue = HSLColor.fromColor(ink);
-        for (var y = 0.0; y < size.height; y += 46) {
-          for (var x = 0.0; x < size.width; x += 46) {
-            final paint = Paint()
-              ..color = hue
-                  .withHue((hue.hue + random.nextInt(4) * 75) % 360)
-                  .toColor()
-                  .withValues(alpha: 0.55);
-            canvas
-              ..save()
-              ..translate(
-                x + 8 + random.nextDouble() * 30,
-                y + 8 + random.nextDouble() * 30,
-              )
-              ..rotate(random.nextDouble() * pi);
-            if (random.nextBool()) {
-              canvas.drawRRect(
-                RRect.fromRectAndRadius(
-                  const Rect.fromLTWH(-6, -2, 12, 4),
-                  const Radius.circular(2),
-                ),
-                paint,
-              );
-            } else {
-              canvas.drawCircle(Offset.zero, 3, paint);
-            }
-            canvas.restore();
-          }
-        }
-    }
-  }
+  bool shouldRepaint(_MistPainter old) => old.brightness != brightness;
 }

@@ -101,13 +101,13 @@ class EventDetector {
   Future<void> _analyze(_Job job) async {
     final message = await job.load();
     if (_disposed) return;
+    // Si propone solo ciò che non è ancora passato.
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final uid = message.uid;
 
     final invites = [
       for (final e in _invitesIn(message))
-        if (!e.start.isBefore(today)) e,
+        if (!isPast(now, e.start, end: e.end, hasTime: e.hasTime)) e,
     ];
     final subject = message.decodeSubject()?.trim() ?? '';
     if (invites.isNotEmpty) {
@@ -135,7 +135,7 @@ class EventDetector {
         body,
         message.decodeDate()?.toLocal() ?? now,
       ))
-        if (!d.date.isBefore(today)) d,
+        if (!isPast(now, d.date, hasTime: d.hasTime)) d,
     ];
     final labels = dates.isEmpty
         ? const <DateLabel>[]

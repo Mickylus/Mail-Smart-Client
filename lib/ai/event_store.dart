@@ -54,15 +54,14 @@ class EventStore extends ChangeNotifier {
       if (!e.ignored) e,
   ];
 
-  /// Eventi da oggi in poi, dal più vicino. Lo stesso evento ripetuto in più
-  /// email (invito e promemoria) compare una volta.
+  /// Eventi non ancora passati, dal più vicino. Lo stesso evento ripetuto in
+  /// più email (invito e promemoria) compare una volta.
   List<DetectedEvent> upcoming(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
     final seen = <(DateTime, String)>{};
     final all = [
       for (final list in _byMessage.values)
         for (final e in list)
-          if (!e.ignored && !e.start.isBefore(today)) e,
+          if (!e.ignored && !e.isOver(now)) e,
     ]..sort((a, b) => a.start.compareTo(b.start));
     return [
       for (final e in all)

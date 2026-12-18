@@ -2,14 +2,6 @@ import 'dart:math';
 
 import 'package:enough_mail/enough_mail.dart';
 
-/// Stesso messaggio: per UID quando c'è su entrambi, altrimenti per numero
-/// di sequenza.
-bool sameMessage(MimeMessage a, MimeMessage b) =>
-    identical(a, b) ||
-    (a.uid != null && b.uid != null
-        ? a.uid == b.uid
-        : a.sequenceId != null && a.sequenceId == b.sequenceId);
-
 /// Messaggi caricati della cartella aperta, dal più recente.
 ///
 /// I numeri di sequenza IMAP scalano ogni volta che un messaggio sparisce:
@@ -124,3 +116,11 @@ class MessageWindow {
     _hidden.removeAll(gone);
   }
 }
+
+/// Stesso messaggio: per UID quando c'è su entrambi, altrimenti per numero
+/// di sequenza.
+bool sameMessage(MimeMessage a, MimeMessage b) =>
+    identical(a, b) ||
+    (a.uid != null && b.uid != null
+        ? a.uid == b.uid
+        : a.sequenceId != null && a.sequenceId == b.sequenceId);

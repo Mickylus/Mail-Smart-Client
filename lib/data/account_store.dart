@@ -121,22 +121,6 @@ class DiscoveredServers {
   final SocketType smtpSecurity;
 }
 
-/// Cerca i server IMAP/SMTP del provider (autoconfig, DNS, database Mozilla).
-Future<DiscoveredServers?> discoverServers(String email) async {
-  final config = await Discover.discover(email, forceSslConnection: true);
-  final imap = config?.preferredIncomingImapServer;
-  final smtp = config?.preferredOutgoingSmtpServer;
-  if (imap == null || smtp == null) return null;
-  return DiscoveredServers(
-    imapHost: imap.hostname,
-    imapPort: imap.port,
-    imapSecurity: imap.socketType,
-    smtpHost: smtp.hostname,
-    smtpPort: smtp.port,
-    smtpSecurity: smtp.socketType,
-  );
-}
-
 /// Elenco degli account configurati e account attivo.
 ///
 /// Le impostazioni sono in SharedPreferences, le password in
@@ -227,4 +211,20 @@ class AccountStore extends ChangeNotifier {
       await prefs.setString(_activeKey, _activeId!);
     }
   }
+}
+
+/// Cerca i server IMAP/SMTP del provider (autoconfig, DNS, database Mozilla).
+Future<DiscoveredServers?> discoverServers(String email) async {
+  final config = await Discover.discover(email, forceSslConnection: true);
+  final imap = config?.preferredIncomingImapServer;
+  final smtp = config?.preferredOutgoingSmtpServer;
+  if (imap == null || smtp == null) return null;
+  return DiscoveredServers(
+    imapHost: imap.hostname,
+    imapPort: imap.port,
+    imapSecurity: imap.socketType,
+    smtpHost: smtp.hostname,
+    smtpPort: smtp.port,
+    smtpSecurity: smtp.socketType,
+  );
 }

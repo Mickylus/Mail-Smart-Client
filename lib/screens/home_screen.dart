@@ -368,13 +368,35 @@ class _MailHomeState extends State<_MailHome> {
   Widget _reader() {
     final open = _selection.opened;
     if (open != null) {
-      return MessageView(
-        key: ValueKey(open.uid ?? open.sequenceId),
-        service: _s,
-        message: open,
-        centered: _fullScreen.value,
-        onCompose: (mode, full) =>
-            openCompose(context, _s, mode: mode, original: full),
+      final full = _fullScreen.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (full) ...[
+            ListenableBuilder(
+              listenable: _s,
+              builder: (context, _) => ReaderBar(
+                service: _s,
+                actions: _actions,
+                message: open,
+                onExit: _toggleFullScreen,
+              ),
+            ),
+            Divider(height: 1, color: context.colors.divider),
+          ],
+          // La chiave tiene viva la vista entrando e uscendo dallo schermo
+          // intero: non si riscarica l'email.
+          Expanded(
+            key: ValueKey(open.uid ?? open.sequenceId),
+            child: MessageView(
+              service: _s,
+              message: open,
+              centered: full,
+              onCompose: (mode, full) =>
+                  openCompose(context, _s, mode: mode, original: full),
+            ),
+          ),
+        ],
       );
     }
     return _EmptyReader(
@@ -420,7 +442,7 @@ class _MailHomeState extends State<_MailHome> {
           // fuori dal builder delle larghezze: trascinando un bordo cambiano
           // misura senza ricostruirsi.
           final toolbar = ListenableBuilder(
-            listenable: Listenable.merge([_s, _selection, _fullScreen]),
+            listenable: Listenable.merge([_s, _selection]),
             builder: (context, _) => MailToolbar(
               service: _s,
               actions: _actions,
@@ -428,17 +450,13 @@ class _MailHomeState extends State<_MailHome> {
               onToggleSidebar: box.maxWidth < LayoutPrefs.railBelow
                   ? null
                   : prefs.toggleCollapsed,
-              fullScreen: _fullScreen.value,
-              onToggleFullScreen: _selection.opened == null
+              onFullScreen: _selection.opened == null
                   ? null
                   : _toggleFullScreen,
             ),
           );
-          Widget sidebarPanel({required bool rail}) => Panel(
-            color: c.sidebar,
-            opacity: sidebarOpacity,
-            child: _sidebar(rail: rail),
-          );
+          Widget sidebarPanel({required bool rail}) =>
+              Panel(sidebar: true, child: _sidebar(rail: rail));
           final sidebar = sidebarPanel(rail: false);
           final rail = sidebarPanel(rail: true);
           final list = Panel(
@@ -468,8 +486,16 @@ class _MailHomeState extends State<_MailHome> {
                     padding: const EdgeInsets.all(panelGap),
                     child: Column(
                       children: [
-                        toolbar,
-                        const SizedBox(height: panelGap),
+                        // Nascosta a schermo intero: le azioni sull'email
+                        // passano nella sua barra.
+                        Visibility(
+                          visible: !_fullScreen.value,
+                          maintainState: true,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: panelGap),
+                            child: toolbar,
+                          ),
+                        ),
                         Expanded(
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

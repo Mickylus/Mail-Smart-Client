@@ -460,12 +460,6 @@ class _AccountItem extends StatelessWidget {
   }
 }
 
-/// Quanti eventi sono in programma; null se nessuno.
-String? _upcomingLabel(MailService service) {
-  final count = service.events.upcoming(DateTime.now()).length;
-  return count == 0 ? null : '$count';
-}
-
 /// Stato della connessione e dell'IA locale.
 class _StatusCard extends StatelessWidget {
   const _StatusCard({required this.service});
@@ -542,4 +536,10 @@ class _StatusCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quanti eventi sono in programma; null se nessuno.
+String? _upcomingLabel(MailService service) {
+  final count = service.events.upcoming(DateTime.now()).length;
+  return count == 0 ? null : '$count';
 }

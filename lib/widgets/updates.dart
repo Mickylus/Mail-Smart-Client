@@ -5,9 +5,6 @@ import '../background/updater.dart';
 import '../l10n/l10n.dart';
 import '../theme/palette.dart';
 
-Future<void> _openPage(AppUpdate update) =>
-    launchUrl(update.page, mode: LaunchMode.externalApplication);
-
 /// Striscia in cima alla posta quando è uscita una nuova versione.
 class UpdateBanner extends StatelessWidget {
   const UpdateBanner({super.key});
@@ -147,3 +144,6 @@ class _UpdateSettingsState extends State<UpdateSettings> {
     );
   }
 }
+
+Future<void> _openPage(AppUpdate update) =>
+    launchUrl(update.page, mode: LaunchMode.externalApplication);

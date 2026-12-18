@@ -6,33 +6,6 @@ import '../data/sender_logos.dart';
 import '../l10n/l10n.dart';
 import '../theme/palette.dart';
 
-/// Mittente da mostrare: nome se c'è, altrimenti indirizzo.
-String senderLabel(MimeMessage m) {
-  final from = m.from?.firstOrNull ?? m.sender;
-  if (from == null) return tr.unknownSender;
-  final name = from.personalName?.trim();
-  return (name == null || name.isEmpty) ? from.email : name;
-}
-
-String subjectLabel(MimeMessage m) {
-  final s = m.decodeSubject()?.trim();
-  return (s == null || s.isEmpty) ? tr.noSubject : s;
-}
-
-String initialsOf(String name) {
-  final parts = name
-      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
-      .toList();
-  if (parts.isEmpty) return '?';
-  return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
-}
-
-String senderEmail(MimeMessage m) =>
-    (m.from?.firstOrNull ?? m.sender)?.email ?? '';
-
 /// Avatar del mittente: logo dell'azienda se c'è (vedi [SenderLogos]),
 /// altrimenti le iniziali su un colore stabile per nome.
 class Avatar extends StatelessWidget {
@@ -212,3 +185,30 @@ void showInfoOn(
       ),
     );
 }
+
+/// Mittente da mostrare: nome se c'è, altrimenti indirizzo.
+String senderLabel(MimeMessage m) {
+  final from = m.from?.firstOrNull ?? m.sender;
+  if (from == null) return tr.unknownSender;
+  final name = from.personalName?.trim();
+  return (name == null || name.isEmpty) ? from.email : name;
+}
+
+String subjectLabel(MimeMessage m) {
+  final s = m.decodeSubject()?.trim();
+  return (s == null || s.isEmpty) ? tr.noSubject : s;
+}
+
+String initialsOf(String name) {
+  final parts = name
+      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '?';
+  return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
+}
+
+String senderEmail(MimeMessage m) =>
+    (m.from?.firstOrNull ?? m.sender)?.email ?? '';

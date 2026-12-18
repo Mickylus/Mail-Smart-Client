@@ -701,6 +701,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aiRemoveModel => 'Rimuovi il modello';
 
   @override
+  String aiMemory(String size) {
+    return 'RAM usata da Mail Smart: $size, compreso il modello mentre lavora';
+  }
+
+  @override
   String get aiStatusOn => 'IA locale attiva';
 
   @override
@@ -848,37 +853,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get background => 'Sfondo';
 
   @override
-  String get bgPlain => 'Tinta unita';
+  String get bgMist => 'Nebbia';
 
   @override
-  String get bgDots => 'Puntini';
+  String get bgPhoto => 'La tua foto';
 
   @override
-  String get bgGrid => 'Griglia';
+  String get bgChangePhoto => 'Scegli un\'altra foto';
 
   @override
-  String get bgStripes => 'Righe';
+  String get panelTransparency => 'Trasparenza dei pannelli';
 
   @override
-  String get bgWaves => 'Onde';
-
-  @override
-  String get bgHexagons => 'Esagoni';
-
-  @override
-  String get bgTriangles => 'Triangoli';
-
-  @override
-  String get bgContours => 'Curve di livello';
-
-  @override
-  String get bgConfetti => 'Coriandoli';
-
-  @override
-  String get bgAurora => 'Aurora';
-
-  @override
-  String get bgSunset => 'Tramonto';
+  String get uiScale => 'Dimensione dell\'interfaccia';
 
   @override
   String selectedCount(int count) {

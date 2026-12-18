@@ -1,17 +1,5 @@
 import 'dart:math';
 
-/// Una data futura trovata nel testo di un'email.
-class FoundDate {
-  const FoundDate(this.date, {required this.hasTime, required this.quote});
-
-  /// Ora locale; mezzanotte se l'ora non è scritta ([hasTime] falso).
-  final DateTime date;
-  final bool hasTime;
-
-  /// La frase dell'email da cui viene la data.
-  final String quote;
-}
-
 /// Oltre questi limiti il resto dell'email si ignora.
 const maxTextLength = 6000;
 const maxDates = 5;
@@ -75,32 +63,18 @@ final _spoken = _re(
   r"(\s+e\s+mezz[ao])?(\s+(?:di|del|della)\s+(?:pomeriggio|sera))?",
 );
 
-(int, int)? _timeIn(String s) {
-  final m = _amPm.firstMatch(s);
-  if (m != null) {
-    final hour = int.parse(m[1]!);
-    if (hour >= 1 && hour <= 12) {
-      final pm = m[3]!.toLowerCase() == 'p';
-      return (hour % 12 + (pm ? 12 : 0), int.parse(m[2] ?? '0'));
-    }
-  }
-  final colon = _colon.firstMatch(s);
-  if (colon != null) return (int.parse(colon[1]!), int.parse(colon[2]!));
-  final spoken = _spoken.firstMatch(s);
-  if (spoken == null) return null;
-  var hour = int.parse(spoken[1]!);
-  if (spoken[4] != null && hour < 12) hour += 12;
-  return (hour, spoken[3] != null ? 30 : int.parse(spoken[2] ?? '0'));
-}
+final _arrival = _re(r'^(?:arrivo|arrival|arr\.)');
 
-int? _monthOf(String s) => _months[s.substring(0, 3).toLowerCase()];
-int? _weekdayOf(String? s) =>
-    s == null ? null : _weekdays[s.substring(0, 3).toLowerCase()];
+/// Una data futura trovata nel testo di un'email.
+class FoundDate {
+  const FoundDate(this.date, {required this.hasTime, required this.quote});
 
-/// Null se il giorno non esiste (31/02).
-DateTime? _valid(int y, int m, int d) {
-  final x = DateTime(y, m, d);
-  return x.month == m && x.day == d ? x : null;
+  /// Ora locale; mezzanotte se l'ora non è scritta ([hasTime] falso).
+  final DateTime date;
+  final bool hasTime;
+
+  /// La frase dell'email da cui viene la data.
+  final String quote;
 }
 
 /// Trova le date da [sent] in poi scritte in [subject] e [body], in italiano
@@ -259,4 +233,30 @@ List<FoundDate> findDates(String subject, String body, DateTime sent) {
   return out;
 }
 
-final _arrival = _re(r'^(?:arrivo|arrival|arr\.)');
+(int, int)? _timeIn(String s) {
+  final m = _amPm.firstMatch(s);
+  if (m != null) {
+    final hour = int.parse(m[1]!);
+    if (hour >= 1 && hour <= 12) {
+      final pm = m[3]!.toLowerCase() == 'p';
+      return (hour % 12 + (pm ? 12 : 0), int.parse(m[2] ?? '0'));
+    }
+  }
+  final colon = _colon.firstMatch(s);
+  if (colon != null) return (int.parse(colon[1]!), int.parse(colon[2]!));
+  final spoken = _spoken.firstMatch(s);
+  if (spoken == null) return null;
+  var hour = int.parse(spoken[1]!);
+  if (spoken[4] != null && hour < 12) hour += 12;
+  return (hour, spoken[3] != null ? 30 : int.parse(spoken[2] ?? '0'));
+}
+
+int? _monthOf(String s) => _months[s.substring(0, 3).toLowerCase()];
+int? _weekdayOf(String? s) =>
+    s == null ? null : _weekdays[s.substring(0, 3).toLowerCase()];
+
+/// Null se il giorno non esiste (31/02).
+DateTime? _valid(int y, int m, int d) {
+  final x = DateTime(y, m, d);
+  return x.month == m && x.day == d ? x : null;
+}
