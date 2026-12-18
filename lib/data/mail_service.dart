@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'account_store.dart';
 import 'contacts.dart';
+import 'content_cache.dart';
 import 'message_window.dart';
 import '../ai/ai_controller.dart';
 import '../ai/detected_event.dart';
@@ -122,7 +123,7 @@ class MailService extends ChangeNotifier {
 
   /// Contenuti completi già scaricati. Lo stesso UID esiste in più
   /// cartelle: la chiave comprende anche il percorso.
-  final Map<String, MimeMessage> _contents = {};
+  final _contents = ContentCache();
 
   String? _contentKey(MimeMessage m) =>
       m.uid == null ? null : '${currentMailbox?.path}\u0000${m.uid}';
@@ -363,9 +364,6 @@ class MailService extends ChangeNotifier {
   /// testo e immagini incorporate subito, il resto solo su richiesta.
   static const _fullDownloadLimit = MailAnalyzer.downloadLimit;
 
-  /// Quanti messaggi aperti tenere in memoria.
-  static const _contentsCacheSize = 40;
-
   final Map<String, Future<MimeMessage>> _inFlight = {};
 
   /// Scarica il contenuto del messaggio e lo segna come letto.
@@ -381,7 +379,7 @@ class MailService extends ChangeNotifier {
     if (key != null && _inFlight.containsKey(key)) return _inFlight[key]!;
 
     final future = _client!.fetchMessageContents(
-      message,
+      envelopeOf(message),
       markAsSeen: !message.isSeen,
       maxSize: _fullDownloadLimit,
       includedInlineTypes: const [MediaToptype.image],
@@ -394,11 +392,7 @@ class MailService extends ChangeNotifier {
         _notify();
       }
       if (key != null) {
-        _contents.remove(key);
-        _contents[key] = full;
-        while (_contents.length > _contentsCacheSize) {
-          _contents.remove(_contents.keys.first);
-        }
+        _contents.put(key, full);
       }
       if (box != null && _canAnalyze(box)) _analyzer.open(full, box.path);
       return full;
@@ -410,11 +404,15 @@ class MailService extends ChangeNotifier {
   /// Contenuto di un allegato. Prima prova dal messaggio già scaricato,
   /// poi chiede la singola parte al server.
   Future<Uint8List> downloadPart(MimeMessage message, String fetchId) async {
-    final full = cachedContents(message) ?? message;
+    final cached = cachedContents(message);
+    final full = cached ?? message;
     final local = _partBytes(full.getPart(fetchId));
     if (local != null) return local;
     try {
+      final key = _contentKey(message);
       final remote = _partBytes(await _client!.fetchMessagePart(full, fetchId));
+      // L'allegato resta nel messaggio: ora pesa di più.
+      if (cached != null && key != null) _contents.put(key, cached);
       if (remote != null) return remote;
     } catch (e) {
       throw MailError(tr.errAttachmentDownload(_describe(e)), e);
@@ -723,6 +721,19 @@ class MailService extends ChangeNotifier {
 
   // ---------------------------------------------------------------------------
   // Appuntamenti e scadenze
+
+  /// Quante email restano da rileggere, vedi [rescanEvents].
+  ValueListenable<int> get rescanLeft => _analyzer.rescanLeft;
+
+  /// Cerca di nuovo gli eventi nelle ultime email della Posta in arrivo,
+  /// anche in quelle già analizzate.
+  Future<void> rescanEvents() async {
+    try {
+      await _analyzer.rescan();
+    } catch (e) {
+      throw MailError(_describe(e), e);
+    }
+  }
 
   static bool _canAnalyze(Mailbox b) => !b.isJunk && !b.isTrash && !b.isDrafts;
 

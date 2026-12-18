@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:enough_mail/enough_mail.dart';
@@ -17,9 +16,8 @@ import '../utils/format.dart';
 import 'common.dart';
 import 'events.dart';
 
-/// HTML già pronto (immagini cid incorporate) per messaggio: decodifica e
-/// conversione base64 si fanno una volta sola, non a ogni rebuild.
-final Expando<String> _preparedHtml = Expando('preparedHtml');
+/// Larghezza massima del testo di un'email.
+const _maxBodyWidth = 860.0;
 
 const _thumbPreloadLimit = 3 * 1024 * 1024;
 
@@ -91,7 +89,9 @@ class _MessageViewState extends State<MessageView> {
                             ? Alignment.topCenter
                             : Alignment.topLeft,
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 860),
+                          constraints: const BoxConstraints(
+                            maxWidth: _maxBodyWidth,
+                          ),
                           child: _Content(
                             envelope: m,
                             full: full,
@@ -219,8 +219,8 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final html = _htmlFor(message);
-    if (html.isNotEmpty) {
+    final html = message.decodeTextHtmlPart() ?? '';
+    if (html.trim().isNotEmpty) {
       // Le email HTML sono pensate per sfondo bianco: nel tema scuro le
       // mostriamo su un foglio chiaro per non perdere colori e contrasto.
       final dark = Theme.of(context).brightness == Brightness.dark;
@@ -236,6 +236,7 @@ class _Body extends StatelessWidget {
         child: SelectionArea(
           child: HtmlWidget(
             html,
+            factoryBuilder: () => _MailWidgetFactory(message),
             textStyle: TextStyle(
               fontSize: 15,
               height: 1.5,
@@ -549,20 +550,53 @@ class _AttachmentChipState extends State<_AttachmentChip> {
   }
 }
 
-/// Sostituisce le immagini incorporate (`src="cid:..."`) con data URI,
-/// così il visualizzatore HTML le mostra senza scaricare nulla.
-String inlineCidImages(String html, MimeMessage message) {
-  return html.replaceAllMapped(
-    RegExp(r'''(src\s*=\s*["']?)cid:([^"'\s>]+)''', caseSensitive: false),
-    (m) {
-      final cid = Uri.decodeComponent(m.group(2)!);
-      final part = message.getPartWithContentId(cid);
-      final bytes = part?.decodeContentBinary();
-      if (part == null || bytes == null || bytes.isEmpty) return m.group(0)!;
-      final type = part.getHeaderContentType()?.mediaType.text ?? 'image/png';
-      return '${m.group(1)}data:$type;base64,${base64Encode(bytes)}';
-    },
-  );
+/// Mostra le immagini incorporate (`src="cid:..."`) leggendole dal messaggio,
+/// e decodifica tutte le immagini alla misura a cui si vedono: una foto da 12
+/// megapixel a piena risoluzione occuperebbe 48 MB.
+class _MailWidgetFactory extends WidgetFactory {
+  _MailWidgetFactory(this.message);
+
+  final MimeMessage message;
+
+  /// Il doppio dei pixel logici, per gli schermi ad alta densità.
+  static const _maxPixels = _maxBodyWidth * 2;
+
+  static ImageProvider? _sized(ImageProvider? image) => image == null
+      ? null
+      : ResizeImage(
+          image,
+          width: _maxPixels.toInt(),
+          policy: ResizeImagePolicy.fit,
+        );
+
+  @override
+  ImageProvider? imageProviderFromDataUri(String dataUri) =>
+      _sized(super.imageProviderFromDataUri(dataUri));
+
+  @override
+  ImageProvider? imageProviderFromNetwork(String url) {
+    if (!url.toLowerCase().startsWith('cid:')) {
+      return _sized(super.imageProviderFromNetwork(url));
+    }
+    final bytes = cidImage(message, url.substring(4));
+    return bytes == null ? null : _sized(MemoryImage(bytes));
+  }
+}
+
+/// Immagine incorporata nel messaggio con questo Content-ID.
+@visibleForTesting
+Uint8List? cidImage(MimeMessage message, String cid) {
+  String id;
+  try {
+    id = Uri.decodeComponent(cid);
+  } catch (_) {
+    id = cid;
+  }
+  // Nei messaggi scaricati a parti l'identificativo ha le parentesi angolari.
+  final part =
+      message.getPartWithContentId('<$id>') ?? message.getPartWithContentId(id);
+  final bytes = part?.decodeContentBinary();
+  return bytes == null || bytes.isEmpty ? null : bytes;
 }
 
 /// Allegati veri + file "in linea" che non sono testo (es. foto incollate).
@@ -585,9 +619,3 @@ String addressesLabel(List<MailAddress>? list) => (list ?? [])
       return (n == null || n.isEmpty) ? a.email : '$n <${a.email}>';
     })
     .join(', ');
-
-String _htmlFor(MimeMessage message) => _preparedHtml[message] ??= () {
-  final html = message.decodeTextHtmlPart();
-  if (html == null || html.trim().isEmpty) return '';
-  return inlineCidImages(html, message);
-}();

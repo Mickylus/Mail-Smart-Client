@@ -18,10 +18,12 @@ typedef _Job = ({
   String key,
   String path,
   bool urgent,
+  bool again,
   Future<MimeMessage> Function() load,
 });
 
-/// Analizza le email una alla volta: prima quella aperta, poi le nuove.
+/// Analizza le email una alla volta: prima quella aperta, poi quelle da
+/// rileggere, poi le nuove.
 class EventDetector {
   EventDetector({
     required this.store,
@@ -50,14 +52,25 @@ class EventDetector {
   bool _disposed = false;
   Timer? _retry;
 
+  /// Quante email chieste con [rescan] restano da analizzare.
+  final rescanLeft = ValueNotifier(0);
+
+  void _countRescan([int current = 0]) {
+    if (!_disposed) {
+      rescanLeft.value = current + _queue.where((j) => j.again).length;
+    }
+  }
+
   /// Email aperta dall'utente: passa davanti alle altre.
   void open(MimeMessage full, String path) {
     final key = messageKey(full, path);
+    final again = _queue.any((j) => j.key == key && j.again);
     _queue.removeWhere((j) => j.key == key);
     _queue.insert(0, (
       key: key,
       path: path,
       urgent: true,
+      again: again,
       load: () async => full,
     ));
     unawaited(_run());
@@ -66,7 +79,24 @@ class EventDetector {
   /// Email nuova, da scaricare e analizzare in background.
   void enqueue(String key, String path, Future<MimeMessage> Function() load) {
     if (_queue.any((j) => j.key == key)) return;
-    _queue.add((key: key, path: path, urgent: false, load: load));
+    _queue.add((key: key, path: path, urgent: false, again: false, load: load));
+    unawaited(_run());
+  }
+
+  /// Email da analizzare di nuovo su richiesta dell'utente, quindi anche a
+  /// batteria e senza notifiche.
+  void rescan(String key, String path, Future<MimeMessage> Function() load) {
+    if (_disposed || _queue.any((j) => j.key == key && j.again)) return;
+    _queue.removeWhere((j) => j.key == key);
+    final firstNew = _queue.indexWhere((j) => !j.urgent);
+    _queue.insert(firstNew < 0 ? _queue.length : firstNew, (
+      key: key,
+      path: path,
+      urgent: true,
+      again: true,
+      load: load,
+    ));
+    _countRescan();
     unawaited(_run());
   }
 
@@ -82,13 +112,15 @@ class EventDetector {
           break;
         }
         final job = _queue.removeAt(0);
-        if (store.isAnalyzed(job.key)) continue;
+        if (!job.again && store.isAnalyzed(job.key)) continue;
+        _countRescan(job.again ? 1 : 0);
         try {
           await _analyze(job);
         } catch (e) {
           // Non risulta analizzata: si riprova alla prossima occasione.
           debugPrint('Analisi non riuscita: $e');
         }
+        _countRescan();
       }
       await onIdle?.call();
     } finally {
@@ -198,8 +230,10 @@ class EventDetector {
   }
 
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _queue.clear();
     _retry?.cancel();
+    rescanLeft.dispose();
   }
 }

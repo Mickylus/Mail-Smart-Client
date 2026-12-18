@@ -295,6 +295,8 @@ class _MailHomeState extends State<_MailHome> {
         showEventsDialog(
           context,
           store: _s.events,
+          onRescan: _s.rescanEvents,
+          rescanLeft: _s.rescanLeft,
           onOpenMail: _openEvent,
           onSettings: _settings,
         );

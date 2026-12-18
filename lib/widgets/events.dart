@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,6 +9,7 @@ import '../ai/ai_controller.dart';
 import '../ai/calendar.dart';
 import '../ai/detected_event.dart';
 import '../ai/event_store.dart';
+import '../ai/mail_analyzer.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
@@ -164,6 +166,8 @@ class EventCard extends StatelessWidget {
 Future<void> showEventsDialog(
   BuildContext context, {
   required EventStore store,
+  required Future<void> Function() onRescan,
+  required ValueListenable<int> rescanLeft,
   required ValueChanged<DetectedEvent> onOpenMail,
   required VoidCallback onSettings,
 }) => showDialog(
@@ -200,6 +204,9 @@ Future<void> showEventsDialog(
                           style: headingFont(fontSize: 18, color: c.text),
                         ),
                       ),
+                      // Senza modello si troverebbero solo gli inviti.
+                      if (ai.isReady)
+                        _RescanButton(onRescan: onRescan, left: rescanLeft),
                       IconButton(
                         tooltip: l.close,
                         onPressed: () => Navigator.of(dialog).pop(),
@@ -257,6 +264,58 @@ Future<void> showEventsDialog(
     );
   },
 );
+
+/// Cerca di nuovo gli eventi nelle ultime email; mentre lavora dice quante ne
+/// mancano.
+class _RescanButton extends StatefulWidget {
+  const _RescanButton({required this.onRescan, required this.left});
+
+  final Future<void> Function() onRescan;
+  final ValueListenable<int> left;
+
+  @override
+  State<_RescanButton> createState() => _RescanButtonState();
+}
+
+class _RescanButtonState extends State<_RescanButton> {
+  /// Si sta leggendo l'elenco delle email.
+  bool _starting = false;
+
+  Future<void> _start() async {
+    setState(() => _starting = true);
+    try {
+      await widget.onRescan();
+    } catch (e) {
+      if (mounted) showInfo(context, '$e');
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ValueListenableBuilder(
+      valueListenable: widget.left,
+      builder: (context, left, _) {
+        final busy = _starting || left > 0;
+        return Tooltip(
+          message: l.eventsRescanHint(MailAnalyzer.rescanCount),
+          child: TextButton.icon(
+            onPressed: busy ? null : _start,
+            icon: busy
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(left > 0 ? l.eventsRescanLeft(left) : l.eventsRescan),
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// Sezione "IA locale" delle Impostazioni.
 class AiSettings extends StatelessWidget {

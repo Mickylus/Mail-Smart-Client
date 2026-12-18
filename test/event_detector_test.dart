@@ -145,6 +145,39 @@ void main() {
     await _until(() => store.isAnalyzed('<1@x>'));
   });
 
+  test('la rilettura vale anche a batteria e per le già analizzate', () async {
+    final found = <String>[];
+    detector.dispose();
+    detector = EventDetector(
+      store: store,
+      ai: ai,
+      onBattery: () => true,
+      onFound: (list) => found.addAll(list.map((e) => e.messageKey)),
+      retryAfter: const Duration(milliseconds: 50),
+    );
+    model.kind = DateKind.other;
+    detector.open(_mail(1, 'Cena'), 'INBOX');
+    await _until(() => store.isAnalyzed('<1@x>'));
+    expect(store.eventsFor('<1@x>'), isEmpty);
+
+    model.kind = DateKind.appointment;
+    detector
+      ..enqueue('<2@x>', 'INBOX', () async => _mail(2, 'nuova'))
+      ..rescan('<1@x>', 'INBOX', () async => _mail(1, 'Cena'));
+    expect(detector.rescanLeft.value, 1);
+    await _until(() => detector.rescanLeft.value == 0);
+    expect(store.eventsFor('<1@x>').single.title, 'Evento: Cena');
+    expect(store.isAnalyzed('<2@x>'), isFalse);
+    expect(found, isEmpty);
+
+    // Ciò che è stato ignorato resta ignorato.
+    await store.ignore(store.eventsFor('<1@x>').single);
+    detector.rescan('<1@x>', 'INBOX', () async => _mail(1, 'Cena'));
+    await _until(() => detector.rescanLeft.value == 0);
+    expect(model.subjects, hasLength(3));
+    expect(store.eventsFor('<1@x>'), isEmpty);
+  });
+
   test('chiuso durante un\'analisi, il risultato si scarta', () async {
     final gate = Completer<MimeMessage>();
     detector.enqueue('<1@x>', 'INBOX', () => gate.future);
@@ -181,6 +214,27 @@ void main() {
       expect(server.folders['INBOX']!.single.flags, isEmpty);
       mail.setFilter(ListFilter.events);
       expect(mail.messages, hasLength(1));
+    });
+
+    test('rileggendo si trovano gli eventi sfuggiti', () async {
+      model.kind = DateKind.other;
+      server.folders['INBOX']!.add(
+        FakeMessage(2, 'Treno', source: mailSource(2, 'Treno')),
+      );
+      await _until(() => mail.events.isAnalyzed('<1@x>'));
+      model.kind = DateKind.appointment;
+      // Da un'altra cartella: si rilegge comunque la Posta in arrivo.
+      await mail.selectMailbox(
+        mail.mailboxes.firstWhere((b) => b.path == 'Lavoro'),
+      );
+      await mail.rescanEvents();
+      expect(mail.rescanLeft.value, 2);
+      await _until(() => mail.rescanLeft.value == 0);
+      expect(
+        mail.events.upcoming(DateTime.now()).map((e) => e.title),
+        unorderedEquals(['Evento: Cena', 'Evento: Treno']),
+      );
+      expect(server.folders['INBOX']!.every((m) => m.flags.isEmpty), isTrue);
     });
 
     test('dall\'evento si torna all\'email, se c\'è ancora', () async {

@@ -6,14 +6,28 @@ import 'package:enough_mail/enough_mail.dart' show SocketType;
 import 'package:mail_smart_client/data/account_store.dart';
 
 class FakeMessage {
-  FakeMessage(this.uid, this.subject, {Set<String>? flags, this.source})
-    : flags = flags ?? {};
+  FakeMessage(
+    this.uid,
+    this.subject, {
+    Set<String>? flags,
+    this.source,
+    this.structure,
+    this.parts = const {},
+  }) : flags = flags ?? {};
   int uid;
   final String subject;
   final Set<String> flags;
 
   /// Messaggio completo (intestazioni e testo), se serve leggerlo.
   final String? source;
+
+  /// BODYSTRUCTURE e parti (codificate) di un'email grande, che l'app scarica
+  /// un pezzo alla volta.
+  final String? structure;
+  final Map<String, String> parts;
+
+  int get size =>
+      structure == null ? 100 : parts.values.fold(0, (n, p) => n + p.length);
 }
 
 /// Server IMAP + SMTP minimo, in chiaro su localhost, per i test.
@@ -248,9 +262,25 @@ class FakeMailServer {
               );
               continue;
             }
+            if (args.contains('(BODYSTRUCTURE)')) {
+              c.write(
+                '* $seq FETCH (UID ${m.uid} BODYSTRUCTURE ${m.structure})\r\n',
+              );
+              continue;
+            }
+            if (args.contains('BODY')) {
+              final header = 'Subject: ${m.subject}\r\n\r\n';
+              c.write('* $seq FETCH (UID ${m.uid} FLAGS ()');
+              for (final id in RegExp(r'\[(\w+)\]').allMatches(args)) {
+                final part = id[1] == 'HEADER' ? header : m.parts[id[1]]!;
+                c.write(' BODY[${id[1]}] {${part.length}}\r\n$part');
+              }
+              c.write(')\r\n');
+              continue;
+            }
             c.write(
               '* $seq FETCH (UID ${m.uid} FLAGS (${m.flags.join(' ')}) '
-              'RFC822.SIZE 100 ENVELOPE ("Mon, 14 Dec 2026 10:00:00 +0000" '
+              'RFC822.SIZE ${m.size} ENVELOPE ("Mon, 14 Dec 2026 10:00:00 +0000" '
               '"${m.subject}" (("Anna" NIL "anna" "example.com")) NIL NIL '
               '(("Mario" NIL "mario" "example.com")) NIL NIL NIL '
               '"<${m.uid}@x>"))\r\n',

@@ -4,6 +4,7 @@ import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/account_store.dart';
+import '../data/content_cache.dart';
 import 'ai_controller.dart';
 import 'detected_event.dart';
 import 'event_detector.dart';
@@ -62,6 +63,44 @@ class MailAnalyzer {
     }
   }
 
+  /// Quante email si rileggono con [rescan].
+  static const rescanCount = 40;
+
+  /// Quante email chieste con [rescan] restano da analizzare.
+  ValueListenable<int> get rescanLeft => _detector.rescanLeft;
+
+  /// Cerca di nuovo gli eventi nelle ultime [rescanCount] email della Posta
+  /// in arrivo, anche se già analizzate. Finisce quando sono in coda.
+  Future<void> rescan() async {
+    final client = MailClient(
+      account.toMailAccount(password),
+      defaultResponseTimeout: const Duration(seconds: 30),
+    );
+    try {
+      await client.connect(timeout: const Duration(seconds: 25));
+      final boxes = await client.listMailboxes();
+      final inbox = await client.selectMailbox(
+        boxes.firstWhere((b) => b.isInbox),
+      );
+      if (inbox.messagesExists == 0) return;
+      final recent = await client.fetchMessages(
+        mailbox: inbox,
+        count: rescanCount,
+        fetchPreference: FetchPreference.envelope,
+      );
+      for (final m in recent.reversed) {
+        if (m.uid == null) continue;
+        _detector.rescan(
+          messageKey(m, inbox.path),
+          inbox.path,
+          () => _fetch(m, inbox),
+        );
+      }
+    } finally {
+      unawaited(client.disconnect().catchError((_) {}));
+    }
+  }
+
   /// Scarica un'email senza segnarla come letta. Usa una connessione a
   /// parte: su quella principale può essere aperta un'altra cartella.
   Future<MimeMessage> _fetch(MimeMessage m, Mailbox box) async {
@@ -77,7 +116,7 @@ class MailAnalyzer {
         await client.selectMailbox(box);
       }
       return await client.fetchMessageContents(
-        m,
+        envelopeOf(m),
         maxSize: downloadLimit,
         includedInlineTypes: const [MediaToptype.text],
       );

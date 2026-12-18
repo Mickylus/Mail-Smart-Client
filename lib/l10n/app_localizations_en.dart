@@ -327,6 +327,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventsEmpty => 'No upcoming events.';
 
   @override
+  String get eventsRescan => 'Scan again';
+
+  @override
+  String eventsRescanHint(int count) {
+    return 'Looks for events again in the last $count emails of the Inbox';
+  }
+
+  @override
+  String eventsRescanLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count emails left',
+      one: '1 email left',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get eventsAiOff =>
       'Turn on local AI to find appointments and deadlines in your emails. Calendar invitations are read even without it.';
 

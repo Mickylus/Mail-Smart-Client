@@ -73,6 +73,16 @@ void main() {
       await tester.tap(find.text(l.detectedEvents));
       await settle();
       expect(find.text('Evento: Cena'), findsOneWidget);
+      await tester.tap(find.text(l.eventsRescan));
+      for (
+        var i = 0;
+        i < 10 && (i == 0 || find.text(l.eventsRescan).evaluate().isEmpty);
+        i++
+      ) {
+        await settle();
+      }
+      expect(find.text(l.eventsRescan), findsOneWidget);
+      expect(find.text('Evento: Cena'), findsOneWidget);
       await tester.tap(find.text(l.eventOpenMail));
       await settle();
 

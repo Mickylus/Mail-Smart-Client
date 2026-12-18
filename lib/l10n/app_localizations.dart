@@ -683,6 +683,24 @@ abstract class AppLocalizations {
   /// **'No upcoming events.'**
   String get eventsEmpty;
 
+  /// No description provided for @eventsRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get eventsRescan;
+
+  /// No description provided for @eventsRescanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for events again in the last {count} emails of the Inbox'**
+  String eventsRescanHint(int count);
+
+  /// No description provided for @eventsRescanLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 email left} other{{count} emails left}}'**
+  String eventsRescanLeft(int count);
+
   /// No description provided for @eventsAiOff.
   ///
   /// In en, this message translates to:

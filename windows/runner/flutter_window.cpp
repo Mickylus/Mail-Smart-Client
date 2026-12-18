@@ -10,7 +10,10 @@ FlutterWindow::FlutterWindow(const flutter::DartProject& project,
       start_hidden_(start_hidden),
       previous_foreground_(GetForegroundWindow()) {}
 
-FlutterWindow::~FlutterWindow() {}
+// Va distrutta qui e non dalla classe base: "Esci" termina il ciclo dei
+// messaggi con la finestra ancora aperta, e questa continuerebbe a passarli a
+// un motore Flutter gia' eliminato.
+FlutterWindow::~FlutterWindow() { Destroy(); }
 
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
@@ -61,6 +64,10 @@ void FlutterWindow::GiveBackFocus() {
 }
 
 void FlutterWindow::OnDestroy() {
+  // Sparisce subito: spegnere il motore puo' richiedere un momento.
+  if (GetHandle() != nullptr) {
+    ShowWindow(GetHandle(), SW_HIDE);
+  }
   desktop_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

@@ -47,11 +47,11 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 
 - Sending closes the compose window right away and continues in the background. If it fails, the draft reopens with its text and attachments. The copy in Sent is saved afterwards on a separate connection.
 - Opening a message downloads its text and inline images, plus any part up to 512 KB. Larger attachments are fetched only when you open or save them, so a message with a 20 MB PDF opens right away.
-- The last 40 opened messages are kept in memory. Opening the same message twice at once triggers only one download.
+- The last opened messages are kept in memory: up to 40, and up to 48 MB in total, so emails full of photos are downloaded again instead of piling up. Opening the same message twice at once triggers only one download.
 - The background is a few gradients, cheap to draw; a photo is decoded at screen size, not at full resolution.
 - Each panel rebuilds only when its own data changes. While you drag a column edge, the open message keeps its width and is laid out again when you release.
 - Message HTML is prepared once per message, not on every redraw.
-- Image thumbnails are decoded at a reduced size. Images over 3 MB are not preloaded.
+- Image thumbnails are decoded at a reduced size, and images inside an email at the size they are shown. Images over 3 MB are not preloaded.
 - Sender logos are cached per domain, both in memory and across launches for domains that have no logo.
 - Recipient suggestions are built from the contacts history. The full scan of Inbox and Sent runs at most every 12 hours, starts a few seconds after launch, and uses a separate connection.
 
@@ -62,6 +62,7 @@ Turn it on in Settings → Local artificial intelligence. You need Windows, a pr
 - The model is [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) (Apache 2.0), run on the processor by llama.cpp through [`llamadart`](https://pub.dev/packages/llamadart). The download is pinned to one version and checked with SHA-256.
 - Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
 - You choose when it looks for events: as soon as an email reaches the Inbox of any account, or only when you open one. On arrival, it covers emails received after you turn it on, and waits for the charger when the computer is on battery, unless you turn on "Analyze on battery too". Analyzing never marks an email as read.
+- "Scan again" in the "Detected events" list looks at the last 40 Inbox emails once more, including those already analyzed. Events you ignored stay ignored.
 - Events that are already over are not suggested: with a time, once it has passed (or its end, if known); without a time, from the next day.
 - The status card at the bottom of the sidebar shows how much RAM the app is using, model included while it works.
 - The model is unloaded from memory after two minutes without work.
