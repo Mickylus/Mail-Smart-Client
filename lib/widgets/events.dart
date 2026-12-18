@@ -114,6 +114,27 @@ class EventCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (event.attachment.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.attach_file_rounded,
+                        size: 14,
+                        color: c.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          event.attachment,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: c.textMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -402,6 +423,16 @@ class AiSettings extends StatelessWidget {
                     style: TextStyle(color: c.textMuted, fontSize: 12),
                   ),
                 ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: ai.readPdfs,
+                onChanged: ai.setReadPdfs,
+                title: Text(l.aiAnalyzePdfs, style: TextStyle(color: c.text)),
+                subtitle: Text(
+                  l.aiAnalyzePdfsBody,
+                  style: TextStyle(color: c.textMuted, fontSize: 12),
+                ),
+              ),
               const SizedBox(height: 8),
             ],
             if (ai.status == AiStatus.ready)

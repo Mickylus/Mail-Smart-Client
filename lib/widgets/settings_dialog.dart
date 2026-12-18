@@ -183,10 +183,7 @@ class _SettingsView extends StatelessWidget {
                   _Title(context.l10n.localAiTitle),
                   const SizedBox(height: 4),
                   const AiSettings(),
-                  for (final label in [
-                    context.l10n.aiAnalyzePdfs,
-                    context.l10n.aiSummaries,
-                  ])
+                  for (final label in [context.l10n.aiSummaries])
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: false,

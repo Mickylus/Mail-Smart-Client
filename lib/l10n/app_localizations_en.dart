@@ -731,6 +731,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiAnalyzePdfs => 'Analyze attached PDFs';
 
   @override
+  String get aiAnalyzePdfsBody =>
+      'Also looks for events and deadlines in PDFs, up to 10 MB. Scanned documents can\'t be read.';
+
+  @override
   String errAttachmentDownload(String error) {
     return 'Couldn\'t download the attachment: $error';
   }

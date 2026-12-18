@@ -12,6 +12,7 @@ import 'date_classifier.dart';
 import 'date_finder.dart';
 import 'detected_event.dart';
 import 'event_store.dart';
+import 'pdf_reader.dart';
 import 'windows.dart';
 
 typedef _Job = ({
@@ -22,12 +23,21 @@ typedef _Job = ({
   Future<MimeMessage> Function() load,
 });
 
+/// Scarica una parte di un'email, senza segnarla come letta. Null se sul server
+/// non c'è più.
+typedef PartLoader = Future<Uint8List?> Function(
+  MimeMessage message,
+  String path,
+  String fetchId,
+);
+
 /// Analizza le email una alla volta: prima quella aperta, poi quelle da
 /// rileggere, poi le nuove.
 class EventDetector {
   EventDetector({
     required this.store,
     required this.ai,
+    this.loadPart,
     this.onIdle,
     this.onFound,
     this.onBattery = isOnBattery,
@@ -36,6 +46,9 @@ class EventDetector {
 
   final EventStore store;
   final AiController ai;
+
+  /// Per i PDF dei messaggi grandi, che si scaricano senza allegati.
+  final PartLoader? loadPart;
 
   /// Chiamata quando non c'è più nulla in coda.
   final Future<void> Function()? onIdle;
@@ -159,28 +172,34 @@ class EventDetector {
     }
 
     if (!ai.isReady) return;
-    final text = plainTextOf(message);
-    final body = text.substring(0, min(text.length, maxTextLength));
-    final dates = [
-      for (final d in findDates(
-        subject,
-        body,
-        message.decodeDate()?.toLocal() ?? now,
-      ))
-        if (!isPast(now, d.date, hasTime: d.hasTime)) d,
-    ];
-    final labels = dates.isEmpty
-        ? const <DateLabel>[]
-        : await ai.classifier.classify(
-            subject: subject,
-            body: body,
-            dates: dates,
-          );
-    if (_disposed) return;
-    await _save(job, [
-      for (final (i, label) in labels.indexed)
-        if (label.kind == DateKind.appointment ||
-            label.kind == DateKind.deadline)
+    final found = <DetectedEvent>[];
+
+    /// Aggiunge gli eventi di un testo: quello dell'email o di un suo PDF.
+    Future<void> search(String text, {String attachment = ''}) async {
+      final body = text.substring(0, min(text.length, maxTextLength));
+      final dates = [
+        for (final d in findDates(
+          // L'oggetto si legge una volta sola, con il testo dell'email.
+          attachment.isEmpty ? subject : '',
+          body,
+          message.decodeDate()?.toLocal() ?? now,
+        ))
+          if (!isPast(now, d.date, hasTime: d.hasTime) &&
+              !found.any((e) => e.start == d.date && e.hasTime == d.hasTime))
+            d,
+      ];
+      if (dates.isEmpty) return;
+      final labels = await ai.classifier.classify(
+        subject: subject,
+        body: body,
+        dates: dates,
+      );
+      for (final (i, label) in labels.indexed) {
+        if (label.kind != DateKind.appointment &&
+            label.kind != DateKind.deadline) {
+          continue;
+        }
+        found.add(
           DetectedEvent(
             messageKey: job.key,
             mailboxPath: job.path,
@@ -189,9 +208,47 @@ class EventDetector {
             start: dates[i].date,
             hasTime: dates[i].hasTime,
             quote: dates[i].quote,
+            attachment: attachment,
             isDeadline: label.kind == DateKind.deadline,
           ),
-    ]);
+        );
+      }
+    }
+
+    await search(plainTextOf(message));
+    if (ai.readPdfs) {
+      for (final info in pdfPartsOf(message)) {
+        if (_disposed) return;
+        final bytes = await _pdfBytes(message, job.path, info.fetchId);
+        if (bytes == null) continue;
+        final name = info.fileName?.trim() ?? '';
+        await search(
+          await pdfText(bytes),
+          attachment: name.isEmpty ? 'PDF' : name,
+        );
+      }
+    }
+    if (_disposed) return;
+    await _save(job, found);
+  }
+
+  /// Contenuto di un PDF allegato. Null se è troppo grande o non c'è più.
+  Future<Uint8List?> _pdfBytes(
+    MimeMessage message,
+    String path,
+    String fetchId,
+  ) async {
+    final part = message.getPart(fetchId);
+    Uint8List? bytes;
+    if (part?.mimeData != null) {
+      bytes = part!.decodeContentBinary();
+    } else {
+      // Nel messaggio il file è in base64: quattro byte ogni tre.
+      final size = message.body?.getChildPart(fetchId)?.size ?? 0;
+      if (size * 3 ~/ 4 > maxPdfBytes) return null;
+      bytes = await loadPart?.call(message, path, fetchId);
+    }
+    return bytes == null || bytes.length > maxPdfBytes ? null : bytes;
   }
 
   Future<void> _save(_Job job, List<DetectedEvent> found) async {

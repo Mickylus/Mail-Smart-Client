@@ -135,5 +135,11 @@ void main() {
     await t.runAsync(() async => ready = await readyAi(FakeClassifier()));
     await show(ready);
     expect(find.text(l.aiRemoveModel), findsOneWidget);
+
+    // I PDF si analizzano solo su richiesta.
+    expect(ready.readPdfs, isFalse);
+    await t.tap(find.text(l.aiAnalyzePdfs));
+    await t.pump();
+    expect(ready.readPdfs, isTrue);
   });
 }

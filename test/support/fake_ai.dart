@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Classificatore finto: tutto è un appuntamento, salvo diversa indicazione.
 class FakeClassifier implements DateClassifier {
   final subjects = <String>[];
+  final bodies = <String>[];
   DateKind kind = DateKind.appointment;
   bool fails = false;
 
@@ -19,6 +20,7 @@ class FakeClassifier implements DateClassifier {
     required List<FoundDate> dates,
   }) async {
     subjects.add(subject);
+    bodies.add(body);
     if (fails) throw StateError('modello rotto');
     return [for (final _ in dates) (kind: kind, title: 'Evento: $subject')];
   }

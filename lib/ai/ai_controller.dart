@@ -62,6 +62,7 @@ class AiController extends ChangeNotifier {
   static const _sinceKey = 'ai_enabled_since';
   static const _onArrivalKey = 'ai_on_arrival';
   static const _batteryKey = 'ai_on_battery';
+  static const _pdfsKey = 'ai_read_pdfs';
 
   final AiModel model;
   final bool supported;
@@ -88,6 +89,11 @@ class AiController extends ChangeNotifier {
   /// Vero: le nuove email si analizzano anche senza alimentatore.
   bool get runOnBattery => _runOnBattery;
 
+  bool _readPdfs = false;
+
+  /// Vero: gli eventi si cercano anche nei PDF allegati.
+  bool get readPdfs => _readPdfs;
+
   AiStatus _status = AiStatus.absent;
   AiStatus get status => _status;
 
@@ -113,6 +119,7 @@ class AiController extends ChangeNotifier {
       enabledSince = DateTime.tryParse(prefs.getString(_sinceKey) ?? '');
       _onArrival = prefs.getBool(_onArrivalKey) ?? true;
       _runOnBattery = prefs.getBool(_batteryKey) ?? false;
+      _readPdfs = prefs.getBool(_pdfsKey) ?? false;
       // Il nome definitivo lo prende solo un file già verificato.
       final file = await _file();
       if (await file.exists()) {
@@ -162,6 +169,13 @@ class AiController extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_batteryKey, value);
+  }
+
+  Future<void> setReadPdfs(bool value) async {
+    _readPdfs = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pdfsKey, value);
   }
 
   /// Scarica il modello, riprendendo un download interrotto.

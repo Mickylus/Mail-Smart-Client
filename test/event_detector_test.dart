@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,10 +12,28 @@ import 'package:mail_smart_client/data/mail_service.dart';
 
 import 'support/fake_ai.dart';
 import 'support/fake_mail_server.dart';
+import 'support/fake_pdf.dart';
 
 MimeMessage _mail(int uid, String subject, {int days = 5, String? body}) =>
     MimeMessage.parseFromText(mailSource(uid, subject, days: days, body: body))
       ..uid = uid;
+
+// "20/1/2027" fra [days] giorni.
+String _day(int days) {
+  final d = DateTime.now().add(Duration(days: days));
+  return '${d.day}/${d.month}/${d.year}';
+}
+
+/// Email con un PDF allegato.
+MimeMessage _withPdf(String body, Uint8List pdf) => MimeMessage.parseFromText(
+  'Subject: Bolletta\r\nMessage-ID: <5@x>\r\nMIME-Version: 1.0\r\n'
+  'Content-Type: multipart/mixed; boundary=b\r\n\r\n'
+  '--b\r\nContent-Type: text/plain\r\n\r\n$body\r\n'
+  '--b\r\nContent-Type: application/pdf; name="luce.pdf"\r\n'
+  'Content-Transfer-Encoding: base64\r\n'
+  'Content-Disposition: attachment; filename="luce.pdf"\r\n\r\n'
+  '${base64Encode(pdf)}\r\n--b--\r\n',
+)..uid = 5;
 
 Future<void> _until(bool Function() done) async {
   final sw = Stopwatch()..start();
@@ -108,6 +128,60 @@ void main() {
     expect(model.subjects, isEmpty);
     // Attivando l'IA più tardi, l'altra email si potrà ancora analizzare.
     expect(store.isAnalyzed('<1@x>'), isFalse);
+  });
+
+  group('PDF allegati', () {
+    test('si leggono solo se l\'utente lo vuole', () async {
+      final mail = _withPdf(
+        'In allegato la bolletta.',
+        fakePdf([
+          ['Da pagare entro il ${_day(20)}'],
+        ]),
+      );
+      detector.open(mail, 'INBOX');
+      await _until(() => store.isAnalyzed('<5@x>'));
+      expect(model.subjects, isEmpty);
+
+      await ai.setReadPdfs(true);
+      detector.rescan('<5@x>', 'INBOX', () async => mail);
+      await _until(() => detector.rescanLeft.value == 0);
+      final e = store.eventsFor('<5@x>').single;
+      expect(e.attachment, 'luce.pdf');
+      expect(e.quote, 'Da pagare entro il ${_day(20)}');
+
+      // Il nome del PDF resta anche dopo un riavvio.
+      final reopened = EventStore('mario@example.com');
+      await reopened.load();
+      expect(reopened.eventsFor('<5@x>').single.attachment, 'luce.pdf');
+    });
+
+    test('la stessa data nel testo e nel PDF è un evento solo', () async {
+      await ai.setReadPdfs(true);
+      detector.open(
+        _withPdf(
+          'Scade il ${_day(20)}.',
+          fakePdf([
+            ['Entro il ${_day(20)}', 'Assemblea il ${_day(30)}'],
+          ]),
+        ),
+        'INBOX',
+      );
+      await _until(() => store.isAnalyzed('<5@x>'));
+      expect(store.eventsFor('<5@x>').map((e) => e.attachment), [
+        '',
+        'luce.pdf',
+      ]);
+    });
+
+    test('illeggibile: restano gli eventi del testo', () async {
+      await ai.setReadPdfs(true);
+      detector.open(
+        _withPdf('Scade il ${_day(20)}.', Uint8List.fromList([1, 2, 3])),
+        'INBOX',
+      );
+      await _until(() => store.isAnalyzed('<5@x>'));
+      expect(store.eventsFor('<5@x>').single.attachment, '');
+    });
   });
 
   test('se il modello fallisce si può riprovare', () async {
@@ -214,6 +288,57 @@ void main() {
       expect(server.folders['INBOX']!.single.flags, isEmpty);
       mail.setFilter(ListFilter.events);
       expect(mail.messages, hasLength(1));
+    });
+
+    group('PDF rimasto sul server', () {
+      /// Email oltre il limite: si scarica senza allegati.
+      FakeMessage big({int? size}) {
+        final pdf = base64Encode(
+          fakePdf([
+            ['Da pagare entro il ${_day(20)}'],
+          ]),
+        );
+        return FakeMessage(
+          7,
+          'Bolletta',
+          structure:
+              '(("TEXT" "PLAIN" ("CHARSET" "utf-8") NIL NIL "7BIT" 4 1 NIL NIL NIL NIL)'
+              '("APPLICATION" "PDF" ("NAME" "luce.pdf") NIL NIL "BASE64" '
+              '${size ?? pdf.length} NIL '
+              '("ATTACHMENT" ("FILENAME" "luce.pdf")) NIL NIL) '
+              '"MIXED" ("BOUNDARY" "B") NIL NIL)',
+          parts: {'1': 'Ciao', '2': pdf, '3': 'x' * 600 * 1024},
+        );
+      }
+
+      setUp(() => ai.setReadPdfs(true));
+
+      test('si scarica senza segnare l\'email come letta', () async {
+        final message = big();
+        server.folders['INBOX']!.add(message);
+        await mail.refresh();
+        await _until(() => mail.events.isAnalyzed('<7@x>'));
+        expect(mail.events.eventsFor('<7@x>').single.attachment, 'luce.pdf');
+        expect(message.flags, isEmpty);
+      });
+
+      test('anche se l\'email è in un\'altra cartella', () async {
+        server.folders['Lavoro']!.add(big());
+        await mail.selectMailbox(
+          mail.mailboxes.firstWhere((b) => b.path == 'Lavoro'),
+        );
+        await mail.fetchContents(mail.loaded.single);
+        await _until(() => mail.events.isAnalyzed('<7@x>'));
+        expect(mail.events.eventsFor('<7@x>').single.attachment, 'luce.pdf');
+      });
+
+      test('oltre 10 MB non si scarica', () async {
+        server.folders['INBOX']!.add(big(size: 15 * 1024 * 1024));
+        await mail.refresh();
+        await _until(() => mail.events.isAnalyzed('<7@x>'));
+        expect(mail.events.eventsFor('<7@x>'), isEmpty);
+        expect(server.commands.where((c) => c.contains('[2]')), isEmpty);
+      });
     });
 
     test('rileggendo si trovano gli eventi sfuggiti', () async {

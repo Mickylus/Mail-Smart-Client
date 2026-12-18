@@ -214,6 +214,7 @@
   "aiStatusOn": "IA locale attiva",
   "aiStatusOff": "IA locale spenta",
   "aiAnalyzePdfs": "Analizza i PDF allegati",
+  "aiAnalyzePdfsBody": "Cerca eventi e scadenze anche nei PDF, fino a 10 MB. Le scansioni non si possono leggere.",
 
   "errAttachmentDownload": "Download dell'allegato non riuscito: {error}",
   "errAttachmentEmpty": "Il server non ha restituito il contenuto dell'allegato.",

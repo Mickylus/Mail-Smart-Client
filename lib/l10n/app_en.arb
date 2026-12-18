@@ -244,6 +244,7 @@
   "aiStatusOn": "Local AI on",
   "aiStatusOff": "Local AI off",
   "aiAnalyzePdfs": "Analyze attached PDFs",
+  "aiAnalyzePdfsBody": "Also looks for events and deadlines in PDFs, up to 10 MB. Scanned documents can't be read.",
 
   "errAttachmentDownload": "Couldn't download the attachment: {error}",
   "@errAttachmentDownload": { "placeholders": { "error": { "type": "String" } } },

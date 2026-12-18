@@ -1325,6 +1325,12 @@ abstract class AppLocalizations {
   /// **'Analyze attached PDFs'**
   String get aiAnalyzePdfs;
 
+  /// No description provided for @aiAnalyzePdfsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Also looks for events and deadlines in PDFs, up to 10 MB. Scanned documents can\'t be read.'**
+  String get aiAnalyzePdfsBody;
+
   /// No description provided for @errAttachmentDownload.
   ///
   /// In en, this message translates to:

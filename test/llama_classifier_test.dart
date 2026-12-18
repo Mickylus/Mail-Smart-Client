@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mail_smart_client/ai/date_classifier.dart';
 import 'package:mail_smart_client/ai/date_finder.dart';
 import 'package:mail_smart_client/ai/llama_classifier.dart';
+import 'package:mail_smart_client/ai/pdf_reader.dart';
+
+import 'support/fake_pdf.dart';
 
 void main() {
   final path = Platform.environment['AI_MODEL'];
@@ -41,6 +44,25 @@ void main() {
         'Importo: 84,20 €\nScadenza pagamento: 08/01/2027',
       );
       expect(bill.kind, DateKind.deadline);
+
+      // Bolletta in PDF piena di cifre: il testo supera il contesto.
+      final pdf = await pdfText(
+        fakePdf([
+          [
+            'Importo da pagare: 84,20 euro',
+            'Scadenza pagamento: 08/01/2027',
+            for (var i = 2; i < 6; i++) 'Rata $i: scadenza 08/0$i/2027',
+            for (var i = 0; i < 150; i++)
+              '${i}83 1.${i}47,92 0,0${i}318 7${i}.264,15 2${i}9,07 4418${i}0',
+          ],
+        ]),
+      );
+      expect(pdf.length, greaterThan(maxTextLength));
+      final dense = await ask(
+        'La tua bolletta',
+        pdf.substring(0, maxTextLength),
+      );
+      expect(dense.kind, DateKind.deadline);
 
       final off = await ask(
         'Annullamento riunione',

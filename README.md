@@ -3,7 +3,7 @@
 A Flutter email client for IMAP/SMTP accounts: Gmail, iCloud, Yahoo, Libero, Aruba, company domains and so on.
 The app is available in **English** and **Italian**.
 
-Local AI finds appointments and deadlines in your emails, on your computer (Windows only for now, off by default). Summaries, PDF analysis and writing help are not built yet: they show up greyed out with a "Coming soon" label.
+Local AI finds appointments and deadlines in your emails, on your computer (Windows only for now, off by default). It can also read attached PDFs. Summaries and writing help are not built yet: they show up greyed out with a "Coming soon" label.
 
 ## Features
 
@@ -62,6 +62,7 @@ Turn it on in Settings → Local artificial intelligence. You need Windows, a pr
 - The model is [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) (Apache 2.0), run on the processor by llama.cpp through [`llamadart`](https://pub.dev/packages/llamadart). The download is pinned to one version and checked with SHA-256.
 - Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
 - You choose when it looks for events: as soon as an email reaches the Inbox of any account, or only when you open one. On arrival, it covers emails received after you turn it on, and waits for the charger when the computer is on battery, unless you turn on "Analyze on battery too". Analyzing never marks an email as read.
+- It can also look inside attached PDFs: turn on "Analyze attached PDFs" (off by default). It reads the beginning of each PDF up to 10 MB, on your computer. Scanned documents, which contain only images, and password-protected files are skipped. Emails already analyzed are not read again, except with "Scan again".
 - "Scan again" in the "Detected events" list looks at the last 40 Inbox emails once more, including those already analyzed. Events you ignored stay ignored.
 - Events that are already over are not suggested: with a time, once it has passed (or its end, if known); without a time, from the next day.
 - The status card at the bottom of the sidebar shows how much RAM the app is using, model included while it works.
@@ -116,6 +117,7 @@ lib/
   ai/llama_classifier.dart  local model: which dates are events, and their title
   ai/event_detector.dart    analysis queue: the open email first, then new ones
   ai/event_store.dart       detected events, per account
+  ai/pdf_reader.dart        text of attached PDFs (PDFium)
   ai/calendar.dart          reads invitations, writes .ics files and Google Calendar links
   ai/mail_analyzer.dart     analysis of one account, shared by the window and the background check
   background/mail_monitor.dart  watches the Inbox of every account

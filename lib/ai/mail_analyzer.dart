@@ -37,6 +37,7 @@ class MailAnalyzer {
   late final _detector = EventDetector(
     store: events,
     ai: _ai,
+    loadPart: _fetchPart,
     onIdle: _disconnect,
     onBattery: () => !_ai.runOnBattery && onBattery(),
     onFound: (list) => onFound?.call(list),
@@ -105,21 +106,59 @@ class MailAnalyzer {
   /// parte: su quella principale può essere aperta un'altra cartella.
   Future<MimeMessage> _fetch(MimeMessage m, Mailbox box) async {
     try {
-      var client = _client;
-      if (client == null) {
-        client = _client = MailClient(
-          account.toMailAccount(password),
-          defaultResponseTimeout: const Duration(seconds: 30),
-        );
-        await client.connect(timeout: const Duration(seconds: 25));
-        await client.listMailboxes();
-        await client.selectMailbox(box);
-      }
+      final client = await _open(box.path);
       return await client.fetchMessageContents(
         envelopeOf(m),
         maxSize: downloadLimit,
         includedInlineTypes: const [MediaToptype.text],
       );
+    } catch (_) {
+      await _disconnect();
+      rethrow;
+    }
+  }
+
+  /// Connessione a parte, con la cartella [path] aperta.
+  Future<MailClient> _open(String path) async {
+    var client = _client;
+    if (client == null) {
+      client = _client = MailClient(
+        account.toMailAccount(password),
+        defaultResponseTimeout: const Duration(seconds: 30),
+      );
+      await client.connect(timeout: const Duration(seconds: 25));
+      await client.listMailboxes();
+    }
+    if (client.selectedMailbox?.path != path) {
+      await client.selectMailbox(
+        client.mailboxes!.firstWhere((b) => b.path == path),
+      );
+    }
+    return client;
+  }
+
+  /// Scarica un allegato rimasto sul server. Non usa
+  /// [MailClient.fetchMessagePart], che segna l'email come letta.
+  Future<Uint8List?> _fetchPart(
+    MimeMessage m,
+    String path,
+    String fetchId,
+  ) async {
+    final uid = m.uid;
+    if (uid == null) return null;
+    try {
+      final imap = (await _open(path)).lowLevelIncomingMailClient as ImapClient;
+      final result = await imap.uidFetchMessage(
+        uid,
+        '(BODY.PEEK[$fetchId])',
+        responseTimeout: const Duration(minutes: 2),
+      );
+      final part = result.messages.firstOrNull?.getPart(fetchId);
+      if (part == null) return null;
+      // Con la struttura del messaggio la parte sa come decodificarsi. In un
+      // messaggio a sé, perché il PDF non resti in memoria con l'email.
+      (MimeMessage()..body = m.body).setPart(fetchId, part);
+      return part.decodeContentBinary();
     } catch (_) {
       await _disconnect();
       rethrow;

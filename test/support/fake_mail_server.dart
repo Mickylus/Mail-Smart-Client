@@ -269,6 +269,7 @@ class FakeMailServer {
               continue;
             }
             if (args.contains('BODY')) {
+              if (!args.contains('PEEK')) m.flags.add(r'\Seen');
               final header = 'Subject: ${m.subject}\r\n\r\n';
               c.write('* $seq FETCH (UID ${m.uid} FLAGS ()');
               for (final id in RegExp(r'\[(\w+)\]').allMatches(args)) {

@@ -13,6 +13,7 @@ class DetectedEvent {
     required this.hasTime,
     this.end,
     this.quote = '',
+    this.attachment = '',
     this.location = '',
     this.isDeadline = false,
     this.ignored = false,
@@ -33,6 +34,9 @@ class DetectedEvent {
 
   /// Frase dell'email da cui è stato ricavato; vuota per gli inviti.
   final String quote;
+
+  /// Nome del PDF in cui si trova la frase; vuoto se è nel testo dell'email.
+  final String attachment;
   final String location;
   final bool isDeadline;
   final bool ignored;
@@ -50,6 +54,7 @@ class DetectedEvent {
     end: end,
     hasTime: hasTime,
     quote: quote,
+    attachment: attachment,
     location: location,
     isDeadline: isDeadline,
     ignored: true,
@@ -64,6 +69,7 @@ class DetectedEvent {
     'end': end?.toIso8601String(),
     'time': hasTime,
     'quote': quote,
+    if (attachment.isNotEmpty) 'attachment': attachment,
     'location': location,
     'deadline': isDeadline,
     'ignored': ignored,
@@ -78,6 +84,7 @@ class DetectedEvent {
     end: j['end'] == null ? null : DateTime.parse(j['end'] as String),
     hasTime: j['time'] as bool,
     quote: j['quote'] as String? ?? '',
+    attachment: j['attachment'] as String? ?? '',
     location: j['location'] as String? ?? '',
     isDeadline: j['deadline'] as bool? ?? false,
     ignored: j['ignored'] as bool? ?? false,

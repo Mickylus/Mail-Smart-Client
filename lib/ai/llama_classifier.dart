@@ -18,6 +18,8 @@ class LlamaClassifier implements DateClassifier {
   /// Il modello occupa circa 2 GB di memoria: dopo un po' si scarica.
   static const _idle = Duration(minutes: 2);
 
+  static const _contextSize = 4096;
+
   LlamaEngine? _engine;
   Timer? _idleTimer;
 
@@ -41,20 +43,22 @@ class LlamaClassifier implements DateClassifier {
       final engine = _engine ??= await LlamaEngine.load(
         LlamaModel(ModelSource.path(_modelPath())),
         params: LlamaCppModelParams(
-          contextSize: 4096,
+          contextSize: _contextSize,
           device: ComputeDevice.cpu,
           gpuLayers: 0,
           // Metà dei processori: il resto del computer deve restare fluido.
           numberOfThreads: max(1, min(6, Platform.numberOfProcessors ~/ 2)),
         ),
       );
+      final maxTokens = 80 * dates.length + 40;
+      final prompt = await _fit(
+        engine,
+        _contextSize - maxTokens - 256,
+        body,
+        (body) => _prompt(subject, body, dates),
+      );
       return await engine.createStructuredJson(
-        [
-          LlamaChatMessage.fromText(
-            role: LlamaChatRole.user,
-            text: _prompt(subject, body, dates),
-          ),
-        ],
+        [LlamaChatMessage.fromText(role: LlamaChatRole.user, text: prompt)],
         output: LlamaStructuredOutput.jsonSchema(
           schema: _schema(dates.length),
           decoder: (json) => [
@@ -67,7 +71,7 @@ class LlamaClassifier implements DateClassifier {
               ),
           ],
         ),
-        params: GenerationParams(maxTokens: 80 * dates.length + 40, temp: 0),
+        params: GenerationParams(maxTokens: maxTokens, temp: 0),
         enableThinking: false,
       );
     } finally {
@@ -82,6 +86,23 @@ class LlamaClassifier implements DateClassifier {
     _engine = null;
     await engine?.dispose();
   });
+
+  /// Accorcia [body] finché la richiesta sta in [limit] token. Ogni cifra è un
+  /// token: una bolletta ne occupa molti più di una lettera.
+  static Future<String> _fit(
+    LlamaEngine engine,
+    int limit,
+    String body,
+    String Function(String body) build,
+  ) async {
+    var text = body;
+    while (true) {
+      final prompt = build(text);
+      final count = await engine.getTokenCount(prompt);
+      if (count <= limit || text.isEmpty) return prompt;
+      text = text.substring(0, text.length * limit * 9 ~/ (count * 10));
+    }
+  }
 
   static String _prompt(String subject, String body, List<FoundDate> dates) {
     final list = [
