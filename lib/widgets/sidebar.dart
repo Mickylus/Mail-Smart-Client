@@ -538,8 +538,12 @@ class _StatusCard extends StatelessWidget {
                     style: muted,
                   ),
                 ),
+<<<<<<< HEAD
                 const SizedBox(width: 8),
                 Flexible(child: _RamUsage(style: muted)),
+=======
+                _RamUsage(style: muted),
+>>>>>>> 6ea2c771121003623adab5253b4cc4662a01df9e
               ],
             ),
           ),
@@ -580,6 +584,7 @@ class _RamUsageState extends State<_RamUsage> {
   }
 
   @override
+<<<<<<< HEAD
   Widget build(BuildContext context) => Text(
     context.l10n.aiMemory(formatBytes(_rss)),
     maxLines: 1,
@@ -587,6 +592,10 @@ class _RamUsageState extends State<_RamUsage> {
     overflow: TextOverflow.fade,
     style: widget.style,
   );
+=======
+  Widget build(BuildContext context) =>
+      Text(context.l10n.aiMemory(formatBytes(_rss)), style: widget.style);
+>>>>>>> 6ea2c771121003623adab5253b4cc4662a01df9e
 }
 
 /// Quanti eventi sono in programma; null se nessuno.
