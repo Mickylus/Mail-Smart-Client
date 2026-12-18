@@ -141,7 +141,9 @@ String formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
   if (bytes < 1024 * 1024 * 1024) {
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    // Da 100 MB in su il decimale non dice nulla e occupa spazio.
+    final mb = bytes / (1024 * 1024);
+    return '${mb.toStringAsFixed(mb < 100 ? 1 : 0)} MB';
   }
   return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
 }
