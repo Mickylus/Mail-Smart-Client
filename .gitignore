@@ -50,3 +50,4 @@ app.*.map.json
 
 # Installer compilato da Inno Setup (va su GitHub Releases, non nel repository)
 /installer/Output/
+/installer/uninstaller/

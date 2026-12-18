@@ -6,6 +6,14 @@
 #
 # Il numero di versione viene dal tag, non da pubspec.yaml. Tag e release
 # nascono solo alla fine: se test o build falliscono non resta nulla a metà.
+#
+# Firma digitale (SignPath), spenta finché non esiste SIGNPATH_ORGANIZATION_ID.
+# Per accenderla, in GitHub > Settings > Secrets and variables > Actions:
+#   Variables: SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
+#              SIGNPATH_POLICY_SLUG (test-signing per provare, release-signing per pubblicare)
+#   Secrets:   SIGNPATH_API_TOKEN
+# In SignPath servono le configurazioni "app" e "installer" (installer/signpath/*.xml).
+# Ogni release chiede due approvazioni: prima l'app, poi l'installer.
 name: Pubblica versione
 
 on:
@@ -47,9 +55,12 @@ jobs:
   windows:
     needs: [version, test]
     runs-on: windows-latest
-    timeout-minutes: 30
+    # La firma aspetta due approvazioni a mano, fino a un'ora ciascuna.
+    timeout-minutes: 150
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      RELEASE_DIR: build\windows\x64\runner\Release
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -62,19 +73,113 @@ jobs:
       - name: Compila l'app
         run: flutter build windows --release --build-name=$env:VERSION --build-number=${{ github.run_number }}
 
-      - name: Crea l'installer
+      - name: Trova Inno Setup
         run: |
-          # Inno Setup è già presente sui runner Windows di GitHub.
+          # È già presente sui runner Windows di GitHub.
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup *\ISCC.exe" | Select-Object -Last 1
           if (-not $iscc) { throw "Inno Setup non trovato" }
-          & $iscc.FullName installer\mail_smart.iss
+          "ISCC=$($iscc.FullName)" >> $env:GITHUB_ENV
+
+      # --- Firma, parte 1: l'app e il programma di disinstallazione ---
+      - name: Prepara i file da firmare
+        id: unsigned
+        if: env.SIGN == 'true'
+        run: |
+          # Si ferma apposta, dopo aver creato il programma di disinstallazione.
+          & $env:ISCC /DSign installer\mail_smart.iss
+          $uninstaller = @(Get-ChildItem installer\uninstaller\*.e32)
+          if ($uninstaller.Count -ne 1) { throw "Programma di disinstallazione non creato" }
+          New-Item -ItemType Directory to-sign | Out-Null
+          Copy-Item "$env:RELEASE_DIR\mail_smart_client.exe" to-sign
+          Copy-Item $uninstaller[0].FullName to-sign\uninstaller.exe
+          $app = (Get-Item to-sign\mail_smart_client.exe).VersionInfo.ProductVersion.Trim()
+          $setup = (Get-Item to-sign\uninstaller.exe).VersionInfo.ProductVersion.Trim()
+          "app-version=$app" >> $env:GITHUB_OUTPUT
+          "setup-version=$setup" >> $env:GITHUB_OUTPUT
+          # L'uscita 2 di ISCC è attesa: non deve far fallire il passaggio.
+          exit 0
+
+      - name: Carica l'app da firmare
+        id: upload-app
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app
+          path: to-sign
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Firma l'app
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-app
+          parameters: |
+            appVersion: ${{ toJSON(steps.unsigned.outputs.app-version) }}
+            setupVersion: ${{ toJSON(steps.unsigned.outputs.setup-version) }}
+
+      - name: Rimetti a posto i file firmati
+        if: env.SIGN == 'true'
+        run: |
+          Copy-Item signed-app\mail_smart_client.exe $env:RELEASE_DIR -Force
+          $uninstaller = Get-Item installer\uninstaller\*.e32
+          Copy-Item signed-app\uninstaller.exe $uninstaller.FullName -Force
+
+      - name: Crea l'installer
+        run: |
+          $options = if ($env:SIGN -eq "true") { @("/DSign") } else { @() }
+          & $env:ISCC @options installer\mail_smart.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup: errore $LASTEXITCODE" }
+
+      # --- Firma, parte 2: l'installer ---
+      - name: Carica l'installer da firmare
+        id: upload-installer
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: installer/Output/MailSmart-Setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Firma l'installer
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-installer
+          parameters: |
+            setupVersion: ${{ toJSON(steps.unsigned.outputs.setup-version) }}
+
+      - name: Controlla le firme
+        if: env.SIGN == 'true'
+        run: |
+          Copy-Item signed-installer\MailSmart-Setup.exe installer\Output -Force
+          "$env:RELEASE_DIR\mail_smart_client.exe", "installer\Output\MailSmart-Setup.exe" | ForEach-Object {
+            $signature = Get-AuthenticodeSignature $_
+            "$_ : $($signature.Status), $($signature.SignerCertificate.Subject)"
+            # Con test-signing il certificato non è riconosciuto: la release si ferma qui.
+            if ($signature.Status -ne "Valid") { throw "Firma non valida: $_" }
+          }
 
       # Nomi fissi: il link .../releases/latest/download/MailSmart-Setup.exe
       # porta sempre all'ultima versione.
       - name: Prepara i file
         run: |
-          $release = "build\windows\x64\runner\Release"
+          $release = $env:RELEASE_DIR
           "msvcp140", "vcruntime140", "vcruntime140_1" | ForEach-Object {
             Copy-Item "C:\Windows\System32\$_.dll" $release
           }

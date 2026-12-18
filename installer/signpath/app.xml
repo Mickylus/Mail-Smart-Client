@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Da incollare in SignPath come artifact configuration "app".
+     Solo i file di Mail Smart: SignPath Foundation non firma le DLL di altri
+     progetti (Flutter, plugin, llama.cpp), che restano come sono. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="appVersion" />
+    <parameter name="setupVersion" />
+  </parameters>
+  <zip-file>
+    <!-- Il nome prodotto decide la cartella dei dati dell'app: non va cambiato. -->
+    <pe-file path="mail_smart_client.exe" product-name="mail_smart_client" product-version="${appVersion}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="uninstaller.exe" product-name="Mail Smart" product-version="${setupVersion}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

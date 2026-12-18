@@ -47,6 +47,16 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; Dati scritti nell'installer: SignPath li controlla prima di firmarlo.
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
+#ifdef Sign
+; Solo nella release firmata (ISCC /DSign): la prima compilazione si ferma dopo
+; aver creato qui il programma di disinstallazione da firmare, la seconda lo usa.
+SignedUninstaller=yes
+SignedUninstallerDir=uninstaller
+#endif
 ; Il registro toccato alla disinstallazione è quello dell'utente che usa l'app.
 UsedUserAreasWarning=no
 
