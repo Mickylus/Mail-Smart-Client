@@ -149,10 +149,34 @@ Desktop::Desktop(HWND window, flutter::BinaryMessenger* messenger,
             ToWide(std::get<std::string>(labels->at(EncodableValue("quit"))));
       }
       result->Success();
+    } else if (method == "minimize") {
+      ShowWindow(window_, SW_MINIMIZE);
+      result->Success();
+    } else if (method == "toggleMaximize") {
+      ShowWindow(window_, IsZoomed(window_) ? SW_RESTORE : SW_MAXIMIZE);
+      result->Success();
+    } else if (method == "isMaximized") {
+      result->Success(EncodableValue(IsZoomed(window_) != 0));
+    } else if (method == "close") {
+      PostMessageW(window_, WM_CLOSE, 0, 0);
+      result->Success();
+    } else if (method == "startDrag" || method == "startResize") {
+      // Windows sposta o ridimensiona la finestra come dalla sua barra.
+      const int* edge = std::get_if<int>(call.arguments());
+      const WPARAM hit = method == "startDrag" ? HTCAPTION
+                         : edge != nullptr     ? *edge
+                                               : HTTOP;
+      result->Success();
+      ReleaseCapture();
+      SendMessageW(window_, WM_NCLBUTTONDOWN, hit, 0);
     } else {
       result->NotImplemented();
     }
   });
+  // Ricalcola il bordo: la barra del titolo la disegna l'app.
+  SetWindowPos(window_, nullptr, 0, 0, 0, 0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                   SWP_FRAMECHANGED);
 }
 
 Desktop::~Desktop() { Shell_NotifyIconW(NIM_DELETE, &icon_); }
@@ -203,6 +227,28 @@ void Desktop::ShowMenu(int x, int y) {
 
 std::optional<LRESULT> Desktop::HandleMessage(UINT message, WPARAM wparam,
                                               LPARAM lparam) {
+  // Niente barra del titolo di Windows: restano i bordi per ridimensionare.
+  // Ingrandita, la finestra sborda dallo schermo dello spessore del bordo.
+  if (message == WM_NCCALCSIZE && wparam != 0) {
+    auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+    const LONG top = params->rgrc[0].top;
+    DefWindowProcW(window_, message, wparam, lparam);
+    params->rgrc[0].top = top;
+    if (IsZoomed(window_)) {
+      const UINT dpi = GetDpiForWindow(window_);
+      params->rgrc[0].top += GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+                             GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    }
+    return 0;
+  }
+  if (message == WM_SIZE && wparam != SIZE_MINIMIZED) {
+    const bool maximized = wparam == SIZE_MAXIMIZED;
+    if (maximized != maximized_) {
+      maximized_ = maximized;
+      channel_->InvokeMethod("maximized",
+                             std::make_unique<EncodableValue>(maximized));
+    }
+  }
   if (message == kIconMessage) {
     switch (LOWORD(lparam)) {
       case NIN_SELECT:

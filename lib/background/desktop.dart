@@ -31,6 +31,23 @@ class Desktop extends ChangeNotifier {
   /// L'app parte, nascosta, insieme a Windows.
   bool get autostart => _autostart;
 
+  bool _maximized = false;
+
+  /// La finestra occupa tutto lo schermo (pulsante "Ingrandisci").
+  bool get maximized => _maximized;
+
+  Future<void> minimize() => _invoke('minimize');
+  Future<void> toggleMaximize() => _invoke('toggleMaximize');
+
+  /// Come la X di Windows: nasconde o chiude, secondo le impostazioni.
+  Future<void> close() => _invoke('close');
+
+  /// Sposta la finestra trascinandola dalla barra in alto dell'app.
+  Future<void> startDrag() => _invoke('startDrag');
+
+  /// Ridimensiona dal bordo superiore (12 = HTTOP).
+  Future<void> startResizeTop() => _invoke('startResize', 12);
+
   /// La finestra è stata nascosta con la X per la prima volta.
   VoidCallback? onFirstHide;
 
@@ -42,6 +59,7 @@ class Desktop extends ChangeNotifier {
       _autostart = await channel.invokeMethod<bool>('getAutostart') ?? false;
       channel.setMethodCallHandler(_onCall);
       await channel.invokeMethod<void>('setCloseToTray', _closeToTray);
+      _maximized = await channel.invokeMethod<bool>('isMaximized') ?? false;
       _available = true;
       await updateLabels();
       notifyListeners();
@@ -103,6 +121,9 @@ class Desktop extends ChangeNotifier {
 
   Future<void> _onCall(MethodCall call) async {
     switch (call.method) {
+      case 'maximized':
+        _maximized = call.arguments as bool;
+        notifyListeners();
       case 'quit':
         unawaited(quit());
       case 'hidden':

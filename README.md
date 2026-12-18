@@ -22,6 +22,7 @@ Local AI finds appointments and deadlines in your emails, on your computer (Wind
 - **Resizable layout**: drag the edges between columns (double-click to reset) and the corner of the compose window. Sizes are remembered. Narrow windows switch to an icon sidebar, then to a single column.
 - **Full-screen reading**: double-click an email, or use the button in the top bar, to hide the list, the sidebar and the top bar; the email keeps its own actions above it. Esc goes back.
 - **Interface size**: from 80% to 150%, under Settings → Appearance.
+- **Own title bar** (Windows): no system title bar; minimize, maximize and close sit in a thin bar that blends with the background. Drag it to move the window, double-click to maximize.
 - **Background**: the built-in "Mist" gradient (light and dark) or a photo of your own, under Settings → Background. A slider sets how transparent the panels are.
 - **Categories**: create, rename and delete your own folders from the sidebar (on Gmail they are labels), and move a message into one with "Move to" or by dragging it. "Move to → New category…" creates the category and moves the message in one step.
 - **Primer** style: blue accent, green primary buttons, dark ink sidebar, Mona Sans font, tight corners.
@@ -62,7 +63,7 @@ Turn it on in Settings → Local artificial intelligence. You need Windows, a pr
 - Dates are found and calculated by the app's own rules, in Italian and English. The model only decides whether each date is an appointment, a deadline or neither, and suggests a title. It can still get that wrong, so check an event before adding it.
 - You choose when it looks for events: as soon as an email reaches the Inbox of any account, or only when you open one. On arrival, it covers emails received after you turn it on, and waits for the charger when the computer is on battery, unless you turn on "Analyze on battery too". Analyzing never marks an email as read.
 - Events that are already over are not suggested: with a time, once it has passed (or its end, if known); without a time, from the next day.
-- Settings → Local AI shows how much RAM the app is using, model included while it works.
+- The status card at the bottom of the sidebar shows how much RAM the app is using, model included while it works.
 - The model is unloaded from memory after two minutes without work.
 
 ## Getting started

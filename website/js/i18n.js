@@ -49,7 +49,7 @@ const EN = {
   faqKicker: "Questions", faqTitle: "Frequently asked questions",
   q1: "Does it work with Gmail?", a1: "Yes. Gmail needs an \"app password\": turn on 2-Step Verification and create one at myaccount.google.com/apppasswords. The same goes for iCloud and Yahoo.",
   q2: "What about Outlook or Hotmail?", a2: "Not yet. Microsoft requires OAuth sign-in, which is coming in a future version.",
-  q6: "What do I need to use the AI?", a6: "Windows, a processor with AVX2 (most since 2013), 1.2 GB of disk space and about 2.5 GB of free memory. It's off until you turn it on, and the rest of the app works without it. Settings show how much RAM it's using.",
+  q6: "What do I need to use the AI?", a6: "Windows, a processor with AVX2 (most since 2013), 1.2 GB of disk space and about 2.5 GB of free memory. It's off until you turn it on, and the rest of the app works without it. The bottom of the sidebar shows how much RAM it's using.",
   q7: "Can the AI get things wrong?", a7: "Yes. That's why every event shows the sentence from the email, and nothing reaches your calendar until you click.",
   q8: "Does the AI drain the battery?", a8: "Usually not: on battery, new emails wait for the charger. If you want them analyzed anyway, turn it on in Settings.",
   q3: "How much does it cost?", a3: "Mail Smart is free.",

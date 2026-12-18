@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
 
@@ -6,10 +9,14 @@ import '../data/account_store.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/palette.dart';
+import '../utils/format.dart';
 import 'categories.dart';
 import 'common.dart';
 import 'logo.dart';
 import 'mail_actions.dart';
+
+/// Ogni quanto si aggiorna la RAM mostrata sotto lo stato dell'IA.
+const _ramEvery = Duration(seconds: 2);
 
 /// Barra laterale: Scrivi, cartelle del server, funzioni IA (coming soon),
 /// account e impostazioni.
@@ -526,9 +533,13 @@ class _StatusCard extends StatelessWidget {
                     AiController.instance.isReady
                         ? context.l10n.aiStatusOn
                         : context.l10n.aiStatusOff,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: muted,
                   ),
                 ),
+                const SizedBox(width: 8),
+                Flexible(child: _RamUsage(style: muted)),
               ],
             ),
           ),
@@ -536,6 +547,46 @@ class _StatusCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// RAM usata dall'app (modello compreso, quando lavora), aggiornata ogni
+/// [_ramEvery].
+class _RamUsage extends StatefulWidget {
+  const _RamUsage({required this.style});
+
+  final TextStyle style;
+
+  @override
+  State<_RamUsage> createState() => _RamUsageState();
+}
+
+class _RamUsageState extends State<_RamUsage> {
+  late final Timer _timer;
+  int _rss = ProcessInfo.currentRss;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      _ramEvery,
+      (_) => setState(() => _rss = ProcessInfo.currentRss),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(
+    context.l10n.aiMemory(formatBytes(_rss)),
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.fade,
+    style: widget.style,
+  );
 }
 
 /// Quanti eventi sono in programma; null se nessuno.

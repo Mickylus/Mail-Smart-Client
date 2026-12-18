@@ -16,6 +16,7 @@ import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/backgrounds.dart';
 import 'theme/palette.dart';
+import 'widgets/title_bar.dart';
 
 /// I temi si costruiscono una volta sola (GoogleFonts e ColorScheme
 /// sono costosi da ricreare a ogni rebuild).
@@ -94,8 +95,10 @@ class MailSmartApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         navigatorObservers: [?opener],
-        builder: (context, child) =>
-            _Scaled(scale: ThemeController.instance.scale, child: child!),
+        builder: (context, child) => _Scaled(
+          scale: ThemeController.instance.scale,
+          child: WindowFrame(child: child!),
+        ),
         home: HomeScreen(accounts: accounts, monitor: monitor, opener: opener),
       ),
     );

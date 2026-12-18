@@ -29,7 +29,8 @@ constexpr const char kQuitArgument[] = "--quit";
 // (o di chiudersi, con |quit|) e restituisce false.
 bool ClaimSingleInstance(bool quit);
 
-// Icona nell'area di notifica, chiusura nascosta e avvio con Windows.
+// Icona nell'area di notifica, chiusura nascosta, avvio con Windows e
+// finestra senza la barra del titolo di Windows: la disegna l'app.
 // Parla con lib/background/desktop.dart.
 class Desktop {
  public:
@@ -51,6 +52,7 @@ class Desktop {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   NOTIFYICONDATAW icon_ = {};
   bool close_to_tray_ = false;
+  bool maximized_ = false;
   std::wstring open_label_ = L"Mail Smart";
   std::wstring quit_label_ = L"Quit";
 };
