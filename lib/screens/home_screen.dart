@@ -13,7 +13,6 @@ import '../data/mail_selection.dart';
 import '../data/mail_service.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
-import '../theme/backgrounds.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
 import '../widgets/compose.dart';
@@ -477,69 +476,67 @@ class _MailHomeState extends State<_MailHome> {
             ),
           );
           return Scaffold(
-            body: AppBackdrop(
-              child: ListenableBuilder(
-                listenable: Listenable.merge([prefs, _fullScreen]),
-                builder: (context, _) {
-                  final w = prefs.widthsFor(box.maxWidth);
-                  return Padding(
-                    padding: const EdgeInsets.all(panelGap),
-                    child: Column(
-                      children: [
-                        // Nascosta a schermo intero: le azioni sull'email
-                        // passano nella sua barra.
-                        Visibility(
-                          visible: !_fullScreen.value,
-                          maintainState: true,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: panelGap),
-                            child: toolbar,
-                          ),
+            backgroundColor: Colors.transparent,
+            body: ListenableBuilder(
+              listenable: Listenable.merge([prefs, _fullScreen]),
+              builder: (context, _) {
+                final w = prefs.widthsFor(box.maxWidth);
+                return Padding(
+                  padding: const EdgeInsets.all(panelGap),
+                  child: Column(
+                    children: [
+                      // Nascosta a schermo intero: le azioni sull'email
+                      // passano nella sua barra.
+                      Visibility(
+                        visible: !_fullScreen.value,
+                        maintainState: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: panelGap),
+                          child: toolbar,
                         ),
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Nascosti ma vivi: tornando indietro l'elenco
-                              // è allo stesso punto di prima.
-                              Visibility(
-                                visible: !_fullScreen.value,
-                                maintainState: true,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    SizedBox(
-                                      width: w.sidebar,
-                                      child: w.rail ? rail : sidebar,
-                                    ),
-                                    if (w.rail)
-                                      const SizedBox(width: panelGap)
-                                    else
-                                      _handle(
-                                        width: w.sidebar,
-                                        onResize: prefs.resizeSidebar,
-                                        onReset: prefs.resetSidebar,
-                                      ),
-                                    SizedBox(width: w.list, child: list),
+                      ),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Nascosti ma vivi: tornando indietro l'elenco
+                            // è allo stesso punto di prima.
+                            Visibility(
+                              visible: !_fullScreen.value,
+                              maintainState: true,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    width: w.sidebar,
+                                    child: w.rail ? rail : sidebar,
+                                  ),
+                                  if (w.rail)
+                                    const SizedBox(width: panelGap)
+                                  else
                                     _handle(
-                                      width: w.list,
-                                      onResize: prefs.resizeList,
-                                      onReset: prefs.resetList,
+                                      width: w.sidebar,
+                                      onResize: prefs.resizeSidebar,
+                                      onReset: prefs.resetSidebar,
                                     ),
-                                  ],
-                                ),
+                                  SizedBox(width: w.list, child: list),
+                                  _handle(
+                                    width: w.list,
+                                    onResize: prefs.resizeList,
+                                    onReset: prefs.resetList,
+                                  ),
+                                ],
                               ),
-                              Expanded(child: reader),
-                            ],
-                          ),
+                            ),
+                            Expanded(child: reader),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           );
         }
@@ -563,18 +560,17 @@ class _MailHomeState extends State<_MailHome> {
               label: Text(context.l10n.compose),
             ),
           ),
-          body: AppBackdrop(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Panel(
-                  child: MessageListPane(
-                    service: _s,
-                    selection: _selection,
-                    actions: _actions,
-                    onOpen: _openPage,
-                    onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-                  ),
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Panel(
+                child: MessageListPane(
+                  service: _s,
+                  selection: _selection,
+                  actions: _actions,
+                  onOpen: _openPage,
+                  onMenu: () => _scaffoldKey.currentState?.openDrawer(),
                 ),
               ),
             ),

@@ -417,8 +417,14 @@ class _ThemeOption extends StatelessWidget {
 class _BackgroundSettings extends StatelessWidget {
   const _BackgroundSettings();
 
+  // Ascolta da sé: essendo const, il dialogo non lo ricostruirebbe.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: BackgroundController.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final c = context.colors;
     final l = context.l10n;
     final bg = BackgroundController.instance;
@@ -550,7 +556,12 @@ class _ScaleSetting extends StatelessWidget {
   const _ScaleSetting();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ThemeController.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final c = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

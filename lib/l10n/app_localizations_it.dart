@@ -702,7 +702,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String aiMemory(String size) {
-    return 'RAM usata da Mail Smart: $size, compreso il modello mentre lavora';
+    return 'RAM: $size';
   }
 
   @override
@@ -854,6 +854,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bgMist => 'Nebbia';
+
+  @override
+  String get windowMinimize => 'Riduci a icona';
+
+  @override
+  String get windowMaximize => 'Ingrandisci';
+
+  @override
+  String get windowRestore => 'Ripristina';
 
   @override
   String get bgPhoto => 'La tua foto';

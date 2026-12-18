@@ -1286,7 +1286,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiMemory.
   ///
   /// In en, this message translates to:
-  /// **'RAM used by Mail Smart: {size}, including the model while it works'**
+  /// **'RAM: {size}'**
   String aiMemory(String size);
 
   /// No description provided for @aiStatusOn.
@@ -1546,6 +1546,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mist'**
   String get bgMist;
+
+  /// No description provided for @windowMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get windowMinimize;
+
+  /// No description provided for @windowMaximize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize'**
+  String get windowMaximize;
+
+  /// No description provided for @windowRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get windowRestore;
 
   /// No description provided for @bgPhoto.
   ///
